@@ -258,7 +258,7 @@ let KAFE = null, MENYU = [], barchaTaomlar = [];
 let savat = {};
 let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd", joy: null };
 
-const taomTop = id => barchaTaomlar.find(t => t.id === Number(id));
+const taomTop = id => barchaTaomlar.find(t => String(t.id) === String(id));
 const pul = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
 // rasm: emoji (🌯) yoki rasm fayli ("rasmlar/lavash.jpg" yoki https://...)
 const rasmHTML = r => /\.(jpe?g|jfif|png|webp|gif|avif|bmp)$/i.test(r) || r.includes("/")
@@ -305,8 +305,16 @@ function saqla() {
 /* ---------- Boshlash ---------- */
 async function boshla() {
   try {
-    const j = await fetch("menyu.json", { cache: "no-store" });
-    const d = await j.json();
+    // Menyu Google Sheets jadvalidan (server orqali) olinadi; ishlamasa — menyu.json zaxirasi
+    let d;
+    try {
+      const j = await fetch("/.netlify/functions/menyu", { cache: "no-store" });
+      if (!j.ok) throw new Error(j.status);
+      d = await j.json();
+    } catch (e) {
+      const j = await fetch("menyu.json", { cache: "no-store" });
+      d = await j.json();
+    }
     KAFE = d.kafe;
     MENYU = d.menyu;
   } catch (e) {
@@ -364,11 +372,11 @@ function menyuniChiz() {
 
 function boshqaruvHTML(id) {
   const soni = savat[id] || 0;
-  if (soni === 0) return `<button class="qosh-tugma" onclick="ozgartir(${id}, 1)">+</button>`;
+  if (soni === 0) return `<button class="qosh-tugma" onclick="ozgartir('${id}', 1)">+</button>`;
   return `<div class="soni-boshqaruv">
-            <button onclick="ozgartir(${id}, -1)">−</button>
+            <button onclick="ozgartir('${id}', -1)">−</button>
             <span>${soni}</span>
-            <button onclick="ozgartir(${id}, 1)">+</button>
+            <button onclick="ozgartir('${id}', 1)">+</button>
           </div>`;
 }
 
@@ -444,9 +452,9 @@ function savatniChiz() {
       return `<div class="savat-qator">
                 <span class="nomi">${kichikRasm(t.rasm)}${t.nomi}</span>
                 <div class="soni-boshqaruv">
-                  <button onclick="ozgartir(${id}, -1)">−</button>
+                  <button onclick="ozgartir('${id}', -1)">−</button>
                   <span>${n}</span>
-                  <button onclick="ozgartir(${id}, 1)">+</button>
+                  <button onclick="ozgartir('${id}', 1)">+</button>
                 </div>
                 <span class="summa">${pul(t.narx * n)}</span>
               </div>`;

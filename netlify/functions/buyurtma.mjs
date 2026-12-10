@@ -1,6 +1,6 @@
 // Sahifadan kelgan buyurtmani tekshiradi, saqlaydi va Telegram guruhiga yuboradi.
 // Narxlar mijozdan emas, menyu.json dan hisoblanadi — hech kim narxni o'zgartira olmaydi.
-import data from "../../menyu.json";
+import { menyuniOl } from "../lib/menyu.mjs";
 import { telegram, tugmalar, HOLATLAR, pul, hozirgiVaqt, sanaKaliti, ochiqmi, ombor } from "../lib/telegram.mjs";
 
 const javob = (obyekt, status = 200) =>
@@ -28,6 +28,7 @@ export default async (req) => {
   const { BOT_TOKEN, CHAT_ID } = process.env;
   if (!BOT_TOKEN || !CHAT_ID) return xato("Bot hali sozlanmagan (BOT_TOKEN yoki CHAT_ID yo'q)", 500);
 
+  const data = await menyuniOl();
   const k = data.kafe;
   if (!ochiqmi(k)) return xato(`Hozir yopiqmiz. Ish vaqti: ${k.ochilish} – ${k.yopilish}`, 403);
 
@@ -63,7 +64,7 @@ export default async (req) => {
   const taomlar = [];
   let summa = 0;
   for (const [id, soniXom] of savat) {
-    const t = barcha.find(x => x.id === Number(id));
+    const t = barcha.find(x => String(x.id) === String(id));
     const soni = Number(soniXom);
     if (!t || !Number.isInteger(soni) || soni < 1 || soni > 50) return xato("Savatda xato bor, sahifani yangilang");
     summa += t.narx * soni;
