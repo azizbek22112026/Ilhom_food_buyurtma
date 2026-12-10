@@ -8,6 +8,21 @@ const javob = (obyekt, status = 200) =>
 
 const xato = (matn, status = 400) => javob({ ok: false, xato: matn }, status);
 
+// To'lov chekini (rasm) buyurtma xabariga javob qilib yuborish
+async function chekYubor(chek, chatId, izoh, javobId) {
+  const fd = new FormData();
+  fd.append("chat_id", chatId);
+  fd.append("caption", izoh);
+  if (javobId) fd.append("reply_parameters", JSON.stringify({ message_id: javobId }));
+  fd.append("photo", new Blob([chek.baytlar], { type: chek.tur }), "chek." + chek.tur.split("/")[1]);
+  try {
+    const j = await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: fd });
+    return await j.json();
+  } catch (e) {
+    return { ok: false, description: String(e) };
+  }
+}
+
 // Har kuni #001 dan boshlanadi
 async function keyingiRaqam(sana) {
   try {
@@ -55,6 +70,16 @@ export default async (req) => {
   }
   if (usul === "yetkazish" && !manzil && !joy) return xato("Manzilni yozing yoki joylashuvingizni yuboring");
 
+  // Karta orqali to'lovda chek majburiy (Sozlamalar varag'ida karta raqami bo'lsa)
+  let chek = null;
+  if (tolov === "karta" && k.karta) {
+    const m = String(b.chek || "").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return xato("To'lov chekini (skrinshot) yuklang");
+    const baytlar = Buffer.from(m[2], "base64");
+    if (baytlar.length > 4 * 1024 * 1024) return xato("Chek rasmi juda katta, boshqa rasm tanlang");
+    chek = { tur: m[1], baytlar };
+  }
+
   // Savatni menyu bo'yicha tekshirish va hisoblash
   const barcha = data.menyu.flatMap(kat => kat.taomlar);
   const savat = (b.savat && typeof b.savat === "object") ? Object.entries(b.savat) : [];
@@ -93,13 +118,22 @@ export default async (req) => {
   if (joy) {
     m += `🗺 Xarita${joy.aniqlik ? ` (±${joy.aniqlik} m)` : ""}: https://yandex.uz/maps/?pt=${joy.lon},${joy.lat}&z=17&l=map\n`;
   }
-  m += `To'lov: ${tolov === "naqd" ? "💵 Naqd" : "💳 Karta"}\n`;
+  m += `To'lov: ${tolov === "naqd" ? "💵 Naqd" : chek ? "💳 Karta — chek pastda ⬇️, tekshiring" : "💳 Karta"}\n`;
   if (izoh) m += `💬 ${izoh}\n`;
 
   const natija = await telegram("sendMessage", { chat_id: CHAT_ID, text: m, reply_markup: tugmalar() });
   if (!natija.ok) {
     console.error("Telegram xatosi:", natija.description);
     return xato("Buyurtmani yuborib bo'lmadi, birozdan keyin qayta urinib ko'ring", 502);
+  }
+
+  // To'lov cheki
+  if (chek) {
+    const c = await chekYubor(chek, CHAT_ID, `💳 #${raqam} to'lov cheki · ${pul(jami)}`, natija.result?.message_id);
+    if (!c.ok) {
+      console.error("Chek yuborilmadi:", c.description);
+      await telegram("sendMessage", { chat_id: CHAT_ID, text: `⚠️ #${raqam} buyurtmaning to'lov chekini yuborib bo'lmadi. Mijozdan qayta so'rang.` });
+    }
   }
 
   // Joylashuvni xaritadagi nuqta sifatida buyurtmaga javob qilib yuboramiz

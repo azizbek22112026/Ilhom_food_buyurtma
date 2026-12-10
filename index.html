@@ -202,6 +202,22 @@
   .joy-olindi a { color: inherit; }
   .joy-olindi button { border: none; background: none; color: var(--kulrang); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
   a.chip { color: white; text-decoration: none; }
+  .tolov-blok { margin-top: 10px; padding: 14px; border-radius: 16px; background: #fff7f1; border: 1.5px solid #ffd9c2; }
+  .tolov-blok .izoh { font-size: 14px; line-height: 1.45; }
+  .karta-raqam {
+    margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: white; cursor: pointer;
+    font-size: 17px; font-weight: 800; letter-spacing: .5px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .karta-raqam b { white-space: nowrap; }
+  .karta-raqam span { white-space: nowrap; }
+  .karta-raqam span { font-size: 12px; font-weight: 700; color: var(--asosiy-toq); letter-spacing: 0; }
+  .karta-egasi { margin-top: 6px; font-size: 13px; color: var(--kulrang); font-weight: 600; }
+  .chek-tugma {
+    margin-top: 12px; display: block; text-align: center; padding: 13px; border-radius: 12px; cursor: pointer;
+    background: var(--toq); color: white; font-size: 14.5px; font-weight: 800;
+  }
+  .chek-tugma.yuklandi { background: #eafaf2; color: #17804f; }
+  .chek-rasm { margin-top: 10px; width: 100%; max-height: 220px; object-fit: contain; border-radius: 12px; background: white; }
   .jami-blok { margin-top: 18px; padding: 14px; background: var(--fon); border-radius: 16px; }
   .jami-blok div { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14.5px; }
   .jami-blok .umumiy { font-size: 19px; font-weight: 800; margin-top: 8px; }
@@ -256,7 +272,7 @@
 
 let KAFE = null, MENYU = [], barchaTaomlar = [];
 let savat = {};
-let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd", joy: null };
+let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd", joy: null, chek: null };
 
 const taomTop = id => barchaTaomlar.find(t => String(t.id) === String(id));
 const pul = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
@@ -477,9 +493,21 @@ function savatniChiz() {
       <textarea rows="2" oninput="forma.izoh = this.value" placeholder="Masalan: piyozsiz, achchiq sous qo'shing" maxlength="300">${esc(forma.izoh)}</textarea></div>
 
     <div class="tanlov">
-      <label><input type="radio" name="tolov" value="naqd" ${forma.tolov === "naqd" ? "checked" : ""} onchange="forma.tolov = this.value"><span>💵 Naqd</span></label>
-      <label><input type="radio" name="tolov" value="karta" ${forma.tolov === "karta" ? "checked" : ""} onchange="forma.tolov = this.value"><span>💳 Karta</span></label>
+      <label><input type="radio" name="tolov" value="naqd" ${forma.tolov === "naqd" ? "checked" : ""} onchange="formaOzgardi('tolov', this.value)"><span>💵 Naqd</span></label>
+      <label><input type="radio" name="tolov" value="karta" ${forma.tolov === "karta" ? "checked" : ""} onchange="formaOzgardi('tolov', this.value)"><span>💳 Karta</span></label>
     </div>
+
+    ${forma.tolov === "karta" && KAFE.karta ? `
+    <div class="tolov-blok">
+      <div class="izoh">💳 <b>${pul(h.umumiy)}</b> ni quyidagi kartaga o'tkazing, keyin to'lov chekining skrinshotini yuklang:</div>
+      <div class="karta-raqam" onclick="kartaNusxa(this)"><b>${esc(KAFE.karta)}</b> <span>📋 Nusxa</span></div>
+      ${KAFE.kartaEgasi ? `<div class="karta-egasi">${esc(KAFE.kartaEgasi)}</div>` : ""}
+      <label class="chek-tugma ${forma.chek ? "yuklandi" : ""}">
+        ${forma.chek ? "✅ Chek yuklandi · almashtirish" : "📎 To'lov chekini yuklash *"}
+        <input type="file" accept="image/*" hidden onchange="chekTanlandi(this)">
+      </label>
+      ${forma.chek ? `<img class="chek-rasm" src="${forma.chek}" alt="Chek">` : ""}
+    </div>` : ""}
 
     <div class="jami-blok">
       <div><span>Taomlar</span><span>${pul(h.taomlarSumma)}</span></div>
@@ -492,6 +520,40 @@ function savatniChiz() {
       ? `<button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>`
       : `<button class="yuborish" style="background: var(--kulrang)" disabled>🌙 Hozir yopiq · ${KAFE.ochilish} dan ochiladi</button>`}
   `;
+}
+
+/* ---------- Karta orqali to'lov ---------- */
+function kartaNusxa(el) {
+  const raqam = String(KAFE.karta).replace(/\s/g, "");
+  const tayyor = () => { const s = el.querySelector("span"); s.innerText = "✅ Olindi"; setTimeout(() => s.innerText = "📋 Nusxa", 2000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(raqam).then(tayyor).catch(() => {});
+  else { const t = document.createElement("textarea"); t.value = raqam; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); tayyor(); } catch (e) {} t.remove(); }
+}
+
+// Chek rasmini kichraytirib (eng uzun tomoni 1400px, JPEG) saqlaymiz — tez yuborilishi uchun
+function chekTanlandi(input) {
+  const fayl = input.files && input.files[0];
+  const xato = document.getElementById("xato");
+  if (!fayl) return;
+  if (!fayl.type.startsWith("image/")) { xato.innerText = "Faqat rasm (skrinshot) yuklang."; xato.style.display = "block"; return; }
+  const url = URL.createObjectURL(fayl);
+  const rasm = new Image();
+  rasm.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(rasm.width, rasm.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(rasm.width * k); c.height = Math.round(rasm.height * k);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(rasm, 0, 0, c.width, c.height);
+    let data = c.toDataURL("image/jpeg", 0.8);
+    if (data.length > 2500000) data = c.toDataURL("image/jpeg", 0.6);
+    URL.revokeObjectURL(url);
+    forma.chek = data;
+    xato.style.display = "none";
+    savatniChiz();
+  };
+  rasm.onerror = () => { URL.revokeObjectURL(url); xato.innerText = "Rasmni ochib bo'lmadi, boshqasini tanlang."; xato.style.display = "block"; };
+  rasm.src = url;
 }
 
 /* ---------- Mijozning joylashuvi ---------- */
@@ -551,6 +613,7 @@ async function buyurtmaBer(tugma) {
   if (!forma.ism.trim()) muammo = "Ismingizni kiriting.";
   else if (forma.telefon.replace(/\D/g, "").length < 9) muammo = "Telefon raqamni to'liq kiriting.";
   else if (forma.usul === "yetkazish" && !forma.manzil.trim() && !forma.joy) muammo = "Manzilni yozing yoki joylashuvingizni yuboring.";
+  else if (forma.tolov === "karta" && KAFE.karta && !forma.chek) muammo = "To'lov chekini (skrinshot) yuklang.";
   if (muammo) return korsat(muammo);
 
   saqla();
@@ -563,7 +626,8 @@ async function buyurtmaBer(tugma) {
     const j = await fetch("/.netlify/functions/buyurtma", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ savat, ...forma, joy: forma.usul === "yetkazish" ? forma.joy : null })
+      body: JSON.stringify({ savat, ...forma, joy: forma.usul === "yetkazish" ? forma.joy : null,
+                             chek: forma.tolov === "karta" ? forma.chek : null })
     });
     const natija = await j.json().catch(() => ({}));
     if (!j.ok || !natija.ok) throw new Error(natija.xato || "Server javob bermadi");
@@ -571,6 +635,7 @@ async function buyurtmaBer(tugma) {
     savat = {};
     forma.izoh = "";
     forma.joy = null;
+    forma.chek = null;
     saqla();
     menyuniChiz();
     panelniYangila();
