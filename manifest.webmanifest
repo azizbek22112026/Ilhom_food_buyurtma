@@ -1,0 +1,17 @@
+{
+  "name": "Ilhom Food — Buyurtma",
+  "short_name": "Ilhom Food",
+  "description": "Taom tanlang va buyurtma bering",
+  "lang": "uz",
+  "start_url": "/?ilova=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f3ef",
+  "theme_color": "#1c1410",
+  "icons": [
+    { "src": "ikonkalar/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikonkalar/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikonkalar/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

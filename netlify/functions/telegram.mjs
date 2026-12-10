@@ -29,8 +29,21 @@ export default async (req) => {
   let yangilanish;
   try { yangilanish = await req.json(); } catch { return ok(); }
 
-  /* ---------- /hisobot buyrug'i ---------- */
   const msg = yangilanish.message;
+
+  /* ---------- Mijoz botga yozsa: "Buyurtma berish" tugmasi ---------- */
+  if (msg && msg.chat?.type === "private") {
+    const sayt = new URL(req.url).origin;
+    const ism = msg.from?.first_name ? `, ${msg.from.first_name}` : "";
+    await telegram("sendMessage", {
+      chat_id: msg.chat.id,
+      text: `Assalomu alaykum${ism}! 👋\n\nMenyuni ochib, taom tanlang va buyurtma bering. Buyurtmangiz darhol oshxonaga yetib boradi.`,
+      reply_markup: { inline_keyboard: [[{ text: "🍔 Menyu va buyurtma", web_app: { url: sayt } }]] }
+    });
+    return ok();
+  }
+
+  /* ---------- /hisobot buyrug'i ---------- */
   if (msg && typeof msg.text === "string" && msg.text.startsWith("/hisobot")) {
     if (String(msg.chat.id) !== String(process.env.CHAT_ID)) return ok();
     const kecha = /kecha/i.test(msg.text);

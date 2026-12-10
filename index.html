@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1c1410">
 <title>Buyurtma</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="ikonkalar/favicon.png">
+<link rel="apple-touch-icon" href="ikonkalar/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ilhom Food">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -55,6 +63,14 @@
   .nuqta { width: 8px; height: 8px; border-radius: 50%; background: var(--yashil); box-shadow: 0 0 0 3px rgba(43,182,115,.25); }
   .nuqta.yopiq { background: #ff4d4d; box-shadow: 0 0 0 3px rgba(255,77,77,.25); }
 
+  .ornatish {
+    display: none; margin-top: 16px; border: none; cursor: pointer;
+    background: white; color: var(--toq); padding: 10px 16px; border-radius: 12px;
+    font: inherit; font-size: 14px; font-weight: 800;
+  }
+  .ornatish.korinadi { display: inline-flex; align-items: center; gap: 6px; }
+  .ios-maslahat { display: none; margin-top: 14px; font-size: 13px; opacity: .8; line-height: 1.4; }
+  .ios-maslahat.korinadi { display: block; }
   .yopiq-banner { display: none; background: #2a1f1a; color: #ffd7c2; text-align: center; padding: 10px 14px; font-size: 14px; font-weight: 600; }
   .yopiq-banner.korinadi { display: block; }
 
@@ -210,6 +226,8 @@
     <h1 id="kafe-nomi"></h1>
     <p class="shior" id="shior"></p>
     <div class="chiplar" id="chiplar"></div>
+    <button class="ornatish" id="ornatish" onclick="ilovaniOrnat()">📲 Ilovani telefonga o'rnatish</button>
+    <p class="ios-maslahat" id="ios-maslahat">📲 Ilova qilib o'rnatish: pastdagi <b>Ulashish</b> ⬆️ tugmasini bosing → <b>«На экран Домой»</b></p>
   </div>
 </header>
 <div class="yopiq-banner" id="yopiq-banner"></div>
@@ -565,6 +583,41 @@ function tayyorOynasi(raqam) {
       <p>Tez orada operatorimiz siz bilan bog'lanadi.<br>Rahmat!</p>
       <button class="ikkinchi-tugma" onclick="savatniYop()">Menyuga qaytish</button>
     </div>`;
+}
+
+/* ---------- Telefonga o'rnatish (PWA) ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+const telegramIchida = !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData);
+const ornatilgan = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+let ornatishTaklifi = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  ornatishTaklifi = e;
+  if (!telegramIchida) document.getElementById("ornatish").classList.add("korinadi");
+});
+async function ilovaniOrnat() {
+  if (!ornatishTaklifi) return;
+  ornatishTaklifi.prompt();
+  await ornatishTaklifi.userChoice;
+  ornatishTaklifi = null;
+  document.getElementById("ornatish").classList.remove("korinadi");
+}
+window.addEventListener("appinstalled", () => document.getElementById("ornatish").classList.remove("korinadi"));
+// iPhone Safari'da o'rnatish tugmasi yo'q — qanday qilishni ko'rsatamiz
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !ornatilgan && !telegramIchida && !/crios|fxios/i.test(navigator.userAgent)) {
+  document.getElementById("ios-maslahat").classList.add("korinadi");
+}
+
+/* ---------- Telegram ichida ochilganda ---------- */
+if (telegramIchida) {
+  const tg = Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  try { tg.setHeaderColor("#1c1410"); tg.setBackgroundColor("#f7f3ef"); } catch (e) {}
+  const foydalanuvchi = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (foydalanuvchi && !forma.ism) forma.ism = [foydalanuvchi.first_name, foydalanuvchi.last_name].filter(Boolean).join(" ");
 }
 
 boshla();
