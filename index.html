@@ -139,6 +139,12 @@
     cursor: pointer; z-index: 10;
   }
   .savat-panel.korinadi { display: flex; }
+  /* Telefonda "Powered by Netlify" belgisi pastki o'ng burchakda turadi —
+     savat panelini undan yuqoriga ko'taramiz */
+  @media (max-width: 1100px) {
+    .savat-panel { bottom: calc(70px + env(safe-area-inset-bottom)); }
+    body { padding-bottom: 170px; }
+  }
   #panel-summa { background: var(--asosiy); padding: 8px 14px; border-radius: 12px; }
 
   /* ---------- Savat oynasi ---------- */
