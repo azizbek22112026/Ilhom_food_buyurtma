@@ -203,7 +203,7 @@ let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tol
 const taomTop = id => barchaTaomlar.find(t => t.id === Number(id));
 const pul = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
 // rasm: emoji (🌯) yoki rasm fayli ("rasmlar/lavash.jpg" yoki https://...)
-const rasmHTML = r => /\.(jpe?g|png|webp|gif|avif)$/i.test(r) || /^https?:\/\//.test(r)
+const rasmHTML = r => /\.(jpe?g|png|webp|jfif|gif|avif)$/i.test(r) || /^https?:\/\//.test(r)
   ? `<img src="${r}" alt="" loading="lazy">` : r;
 const kichikRasm = r => rasmHTML(r) === r ? r + " " : "";
 
