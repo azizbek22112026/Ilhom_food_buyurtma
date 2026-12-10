@@ -65,8 +65,14 @@
     width: 72px; height: 72px; flex-shrink: 0;
     background: var(--fon); border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 40px;
+    font-size: 40px; overflow: hidden;
   }
+  .taom-rasm img { width: 100%; height: 100%; object-fit: cover; }
+  .yopiq-banner {
+    display: none; background: #2b2118; color: white;
+    text-align: center; padding: 10px 14px; font-size: 14px;
+  }
+  .yopiq-banner.korinadi { display: block; }
   .taom-info { flex: 1; min-width: 0; }
   .taom-info h3 { font-size: 16px; }
   .taom-info p { font-size: 13px; color: var(--kulrang); margin: 3px 0 6px; }
@@ -172,6 +178,7 @@
   <h1 id="kafe-nomi"></h1>
   <p id="kafe-info"></p>
 </header>
+<div class="yopiq-banner" id="yopiq-banner"></div>
 
 <nav class="kategoriyalar" id="kategoriyalar"></nav>
 <main id="menyu"></main>
@@ -195,6 +202,30 @@ let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tol
 
 const taomTop = id => barchaTaomlar.find(t => t.id === Number(id));
 const pul = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+// rasm: emoji (🌯) yoki rasm fayli ("rasmlar/lavash.jpg" yoki https://...)
+const rasmHTML = r => /\.(jpe?g|png|webp|gif|avif)$/i.test(r) || /^https?:\/\//.test(r)
+  ? `<img src="${r}" alt="" loading="lazy">` : r;
+const kichikRasm = r => rasmHTML(r) === r ? r + " " : "";
+
+/* ---------- Ish vaqti (Toshkent vaqti bo'yicha) ---------- */
+let ochiq = true;
+function ochiqmi() {
+  if (!KAFE.ochilish || !KAFE.yopilish) return true;
+  const hozir = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tashkent", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const d = s => { const [h, m] = s.split(":").map(Number); return h * 60 + (m || 0); };
+  const n = d(hozir), o = d(KAFE.ochilish), y = d(KAFE.yopilish);
+  if (o === y) return true;
+  return o < y ? (n >= o && n < y) : (n >= o || n < y);
+}
+function ishVaqtiniTekshir() {
+  const oldin = ochiq;
+  ochiq = ochiqmi();
+  const banner = document.getElementById("yopiq-banner");
+  banner.innerText = `🌙 Hozir yopiqmiz. Buyurtmalar ${KAFE.ochilish} dan qabul qilinadi.`;
+  banner.classList.toggle("korinadi", !ochiq);
+  if (oldin !== ochiq && document.getElementById("oyna-fon").classList.contains("ochiq")) savatniChiz();
+}
+
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function saqla() {
@@ -224,7 +255,9 @@ async function boshla() {
 
   document.title = KAFE.nomi + " — Buyurtma";
   document.getElementById("kafe-nomi").innerText = KAFE.nomi;
-  document.getElementById("kafe-info").innerText = KAFE.manzil + " · " + KAFE.ishVaqti;
+  document.getElementById("kafe-info").innerText = KAFE.manzil + " · " + KAFE.ochilish + " – " + KAFE.yopilish;
+  ishVaqtiniTekshir();
+  setInterval(ishVaqtiniTekshir, 60000);
 
   document.getElementById("kategoriyalar").innerHTML = MENYU.map((k, i) =>
     `<button class="kat-tugma ${i === 0 ? "faol" : ""}" onclick="bolimgaOt(${i}, this)">${k.kategoriya}</button>`
@@ -239,7 +272,7 @@ function menyuniChiz() {
     <h2 class="bolim-nomi" id="bolim-${i}">${k.kategoriya}</h2>
     ${k.taomlar.map(t => `
       <div class="taom">
-        <div class="taom-rasm">${t.rasm}</div>
+        <div class="taom-rasm">${rasmHTML(t.rasm)}</div>
         <div class="taom-info">
           <h3>${t.nomi}</h3>
           <p>${t.tavsif}</p>
@@ -322,7 +355,7 @@ function savatniChiz() {
     ${Object.entries(savat).map(([id, n]) => {
       const t = taomTop(id);
       return `<div class="savat-qator">
-                <span class="nomi">${t.rasm} ${t.nomi}</span>
+                <span class="nomi">${kichikRasm(t.rasm)}${t.nomi}</span>
                 <div class="soni-boshqaruv">
                   <button onclick="ozgartir(${id}, -1)">−</button>
                   <span>${n}</span>
@@ -359,7 +392,9 @@ function savatniChiz() {
     </div>
 
     <div class="xato" id="xato"></div>
-    <button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>
+    ${ochiq
+      ? `<button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>`
+      : `<button class="yuborish" style="background: var(--kulrang)" disabled>🌙 Hozir yopiq · ${KAFE.ochilish} dan ochiladi</button>`}
   `;
 }
 

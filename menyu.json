@@ -2,7 +2,8 @@
   "kafe": {
     "nomi": "Mazali Lavash",
     "manzil": "Toshkent, Chilonzor",
-    "ishVaqti": "10:00 – 23:00",
+    "ochilish": "10:00",
+    "yopilish": "23:00",
     "yetkazishNarxi": 10000,
     "bepulYetkazishDan": 150000
   },
