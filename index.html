@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Mazali Lavash — Buyurtma</title>
+<style>
+  :root {
+    --asosiy: #e85d04;
+    --asosiy-toq: #c44d00;
+    --fon: #fff8f1;
+    --karta: #ffffff;
+    --matn: #2b2118;
+    --kulrang: #8a7e74;
+    --chiziq: #f0e4d8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--fon);
+    color: var(--matn);
+    padding-bottom: 100px;
+  }
+
+  /* ---------- Sarlavha ---------- */
+  header {
+    background: var(--asosiy);
+    color: white;
+    padding: 22px 18px 18px;
+    text-align: center;
+  }
+  header h1 { font-size: 26px; }
+  header p { opacity: .9; margin-top: 4px; font-size: 14px; }
+
+  /* ---------- Kategoriyalar ---------- */
+  .kategoriyalar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; gap: 8px; overflow-x: auto;
+    padding: 12px 14px;
+    background: var(--fon);
+    border-bottom: 1px solid var(--chiziq);
+    scrollbar-width: none;
+  }
+  .kategoriyalar::-webkit-scrollbar { display: none; }
+  .kat-tugma {
+    flex-shrink: 0;
+    border: 1.5px solid var(--chiziq);
+    background: white; color: var(--matn);
+    padding: 8px 16px; border-radius: 20px;
+    font-size: 14px; cursor: pointer;
+  }
+  .kat-tugma.faol { background: var(--asosiy); border-color: var(--asosiy); color: white; }
+
+  /* ---------- Menyu ---------- */
+  main { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .bolim-nomi { font-size: 20px; margin: 18px 4px 10px; }
+  .taom {
+    display: flex; gap: 14px; align-items: center;
+    background: var(--karta);
+    border-radius: 14px; padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+  }
+  .taom-rasm {
+    width: 72px; height: 72px; flex-shrink: 0;
+    background: var(--fon); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+  }
+  .taom-info { flex: 1; min-width: 0; }
+  .taom-info h3 { font-size: 16px; }
+  .taom-info p { font-size: 13px; color: var(--kulrang); margin: 3px 0 6px; }
+  .narx { font-weight: bold; color: var(--asosiy); }
+
+  .qosh-tugma {
+    background: var(--asosiy); color: white; border: none;
+    width: 38px; height: 38px; border-radius: 50%;
+    font-size: 22px; cursor: pointer;
+  }
+  .soni-boshqaruv { display: flex; align-items: center; gap: 8px; }
+  .soni-boshqaruv button {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid var(--asosiy); background: white;
+    color: var(--asosiy); font-size: 18px; cursor: pointer;
+  }
+  .soni-boshqaruv span { min-width: 18px; text-align: center; font-weight: bold; }
+
+  /* ---------- Pastki savat paneli ---------- */
+  .savat-panel {
+    position: fixed; left: 12px; right: 12px; bottom: 14px;
+    max-width: 696px; margin: 0 auto;
+    background: var(--asosiy); color: white;
+    border-radius: 14px; padding: 15px 18px;
+    display: none; justify-content: space-between; align-items: center;
+    font-size: 16px; font-weight: bold;
+    box-shadow: 0 4px 16px rgba(232,93,4,.4);
+    cursor: pointer; z-index: 10;
+  }
+  .savat-panel.korinadi { display: flex; }
+
+  /* ---------- Savat oynasi ---------- */
+  .oyna-fon {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; z-index: 20;
+  }
+  .oyna-fon.ochiq { display: block; }
+  .oyna {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    max-width: 720px; margin: 0 auto;
+    max-height: 92vh; overflow-y: auto;
+    background: white; border-radius: 20px 20px 0 0;
+    padding: 20px 18px 28px;
+  }
+  .oyna-sarlavha { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .oyna-sarlavha h2 { font-size: 20px; }
+  .yopish { background: none; border: none; font-size: 26px; cursor: pointer; color: var(--kulrang); }
+
+  .savat-qator {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--chiziq); gap: 10px;
+  }
+  .savat-qator .nomi { flex: 1; font-size: 15px; }
+  .savat-qator .summa { font-weight: bold; min-width: 90px; text-align: right; }
+
+  .tanlov { display: flex; gap: 8px; margin: 16px 0 6px; }
+  .tanlov label {
+    flex: 1; text-align: center; padding: 11px;
+    border: 1.5px solid var(--chiziq); border-radius: 10px; cursor: pointer; font-size: 14px;
+  }
+  .tanlov input { display: none; }
+  .tanlov input:checked + span { color: var(--asosiy); font-weight: bold; }
+  .tanlov label:has(input:checked) { border-color: var(--asosiy); background: #fff3e8; }
+
+  .maydon { margin-top: 12px; }
+  .maydon label { display: block; font-size: 13px; color: var(--kulrang); margin-bottom: 5px; }
+  .maydon input, .maydon textarea {
+    width: 100%; padding: 12px; font-size: 15px;
+    border: 1.5px solid var(--chiziq); border-radius: 10px; font-family: inherit;
+  }
+  .maydon input:focus, .maydon textarea:focus { outline: none; border-color: var(--asosiy); }
+
+  .jami-blok { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--chiziq); }
+  .jami-blok div { display: flex; justify-content: space-between; margin: 5px 0; font-size: 15px; }
+  .jami-blok .umumiy { font-size: 19px; font-weight: bold; }
+
+  .yuborish {
+    width: 100%; margin-top: 16px; padding: 15px;
+    border: none; border-radius: 12px;
+    font-size: 16px; font-weight: bold; color: white; cursor: pointer;
+  }
+  .yuborish.telegram { background: #229ed9; }
+  .xato { color: #d00; font-size: 14px; margin-top: 10px; display: none; }
+
+  /* ---------- Muvaffaqiyat oynasi ---------- */
+  .tayyor { text-align: center; padding: 20px 0; }
+  .tayyor .belgi { font-size: 60px; }
+  .tayyor h2 { margin: 10px 0; }
+  .tayyor p { color: var(--kulrang); font-size: 14px; line-height: 1.5; }
+  .ikkinchi-tugma {
+    margin-top: 16px; padding: 12px 20px; border-radius: 10px;
+    border: 1.5px solid var(--asosiy); background: white; color: var(--asosiy);
+    font-size: 15px; cursor: pointer;
+  }
+  .yuborish:disabled { opacity: .6; cursor: wait; }
+  .bosh-xato { text-align: center; color: var(--kulrang); padding: 40px 10px; line-height: 1.5; }
+  .tayyor .raqam { font-size: 34px; font-weight: bold; color: var(--asosiy); margin: 6px 0 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="kafe-nomi"></h1>
+  <p id="kafe-info"></p>
+</header>
+
+<nav class="kategoriyalar" id="kategoriyalar"></nav>
+<main id="menyu"></main>
+
+<div class="savat-panel" id="savat-panel" onclick="savatniOch()">
+  <span id="panel-soni">0 ta taom</span>
+  <span id="panel-summa">0 so'm →</span>
+</div>
+
+<div class="oyna-fon" id="oyna-fon" onclick="if (event.target === this) savatniYop()">
+  <div class="oyna" id="oyna"></div>
+</div>
+
+<script>
+/* Menyu va kafe ma'lumotlari menyu.json faylida.
+   Buyurtma server orqali (Netlify funksiyasi) Telegram guruhiga yuboriladi. */
+
+let KAFE = null, MENYU = [], barchaTaomlar = [];
+let savat = {};
+let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd" };
+
+const taomTop = id => barchaTaomlar.find(t => t.id === Number(id));
+const pul = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function saqla() {
+  try {
+    localStorage.setItem("savat", JSON.stringify(savat));
+    localStorage.setItem("mijoz", JSON.stringify({ ism: forma.ism, telefon: forma.telefon, manzil: forma.manzil }));
+  } catch (e) {}
+}
+
+/* ---------- Boshlash ---------- */
+async function boshla() {
+  try {
+    const j = await fetch("menyu.json", { cache: "no-store" });
+    const d = await j.json();
+    KAFE = d.kafe;
+    MENYU = d.menyu;
+  } catch (e) {
+    document.getElementById("menyu").innerHTML =
+      `<p class="bosh-xato">Menyuni yuklab bo'lmadi.<br>Sahifani internetdagi manzili orqali oching (faylni ikki marta bosib emas).</p>`;
+    return;
+  }
+
+  barchaTaomlar = MENYU.flatMap(k => k.taomlar);
+  try { savat = JSON.parse(localStorage.getItem("savat")) || {}; } catch (e) { savat = {}; }
+  try { Object.assign(forma, JSON.parse(localStorage.getItem("mijoz")) || {}); } catch (e) {}
+  for (const id in savat) if (!taomTop(id)) delete savat[id];
+
+  document.title = KAFE.nomi + " — Buyurtma";
+  document.getElementById("kafe-nomi").innerText = KAFE.nomi;
+  document.getElementById("kafe-info").innerText = KAFE.manzil + " · " + KAFE.ishVaqti;
+
+  document.getElementById("kategoriyalar").innerHTML = MENYU.map((k, i) =>
+    `<button class="kat-tugma ${i === 0 ? "faol" : ""}" onclick="bolimgaOt(${i}, this)">${k.kategoriya}</button>`
+  ).join("");
+
+  menyuniChiz();
+  panelniYangila();
+}
+
+function menyuniChiz() {
+  document.getElementById("menyu").innerHTML = MENYU.map((k, i) => `
+    <h2 class="bolim-nomi" id="bolim-${i}">${k.kategoriya}</h2>
+    ${k.taomlar.map(t => `
+      <div class="taom">
+        <div class="taom-rasm">${t.rasm}</div>
+        <div class="taom-info">
+          <h3>${t.nomi}</h3>
+          <p>${t.tavsif}</p>
+          <div class="narx">${pul(t.narx)}</div>
+        </div>
+        <div id="boshqaruv-${t.id}">${boshqaruvHTML(t.id)}</div>
+      </div>`).join("")}
+  `).join("");
+}
+
+function boshqaruvHTML(id) {
+  const soni = savat[id] || 0;
+  if (soni === 0) return `<button class="qosh-tugma" onclick="ozgartir(${id}, 1)">+</button>`;
+  return `<div class="soni-boshqaruv">
+            <button onclick="ozgartir(${id}, -1)">−</button>
+            <span>${soni}</span>
+            <button onclick="ozgartir(${id}, 1)">+</button>
+          </div>`;
+}
+
+function bolimgaOt(i, tugma) {
+  document.querySelectorAll(".kat-tugma").forEach(b => b.classList.remove("faol"));
+  tugma.classList.add("faol");
+  const el = document.getElementById("bolim-" + i);
+  window.scrollTo({ top: el.offsetTop - 60, behavior: "smooth" });
+}
+
+/* ---------- Savat ---------- */
+function ozgartir(id, farq) {
+  savat[id] = Math.min(50, (savat[id] || 0) + farq);
+  if (savat[id] <= 0) delete savat[id];
+  saqla();
+  const joy = document.getElementById("boshqaruv-" + id);
+  if (joy) joy.innerHTML = boshqaruvHTML(id);
+  panelniYangila();
+  if (document.getElementById("oyna-fon").classList.contains("ochiq")) {
+    if (Object.keys(savat).length === 0) savatniYop(); else savatniChiz();
+  }
+}
+
+function hisob() {
+  const taomlarSumma = Object.entries(savat).reduce((s, [id, n]) => s + taomTop(id).narx * n, 0);
+  let yetkazish = 0;
+  if (forma.usul === "yetkazish") {
+    const bepul = KAFE.bepulYetkazishDan > 0 && taomlarSumma >= KAFE.bepulYetkazishDan;
+    yetkazish = bepul ? 0 : KAFE.yetkazishNarxi;
+  }
+  const soni = Object.values(savat).reduce((a, b) => a + b, 0);
+  return { taomlarSumma, yetkazish, umumiy: taomlarSumma + yetkazish, soni };
+}
+
+function panelniYangila() {
+  const h = hisob();
+  document.getElementById("savat-panel").classList.toggle("korinadi", h.soni > 0);
+  document.getElementById("panel-soni").innerText = "🛒 " + h.soni + " ta taom";
+  document.getElementById("panel-summa").innerText = pul(h.taomlarSumma) + " →";
+}
+
+function savatniOch() {
+  document.getElementById("oyna-fon").classList.add("ochiq");
+  document.body.style.overflow = "hidden";
+  savatniChiz();
+}
+function savatniYop() {
+  document.getElementById("oyna-fon").classList.remove("ochiq");
+  document.body.style.overflow = "";
+}
+
+function savatniChiz() {
+  const h = hisob();
+  const yetkazishMatni = forma.usul !== "yetkazish" ? "" :
+    `<div><span>Yetkazib berish</span><span>${h.yetkazish === 0 ? "Bepul" : pul(h.yetkazish)}</span></div>`;
+
+  document.getElementById("oyna").innerHTML = `
+    <div class="oyna-sarlavha">
+      <h2>Savatingiz</h2>
+      <button class="yopish" onclick="savatniYop()">×</button>
+    </div>
+
+    ${Object.entries(savat).map(([id, n]) => {
+      const t = taomTop(id);
+      return `<div class="savat-qator">
+                <span class="nomi">${t.rasm} ${t.nomi}</span>
+                <div class="soni-boshqaruv">
+                  <button onclick="ozgartir(${id}, -1)">−</button>
+                  <span>${n}</span>
+                  <button onclick="ozgartir(${id}, 1)">+</button>
+                </div>
+                <span class="summa">${pul(t.narx * n)}</span>
+              </div>`;
+    }).join("")}
+
+    <div class="tanlov">
+      <label><input type="radio" name="usul" value="yetkazish" ${forma.usul === "yetkazish" ? "checked" : ""} onchange="formaOzgardi('usul', this.value)"><span>🛵 Yetkazib berish</span></label>
+      <label><input type="radio" name="usul" value="olib" ${forma.usul === "olib" ? "checked" : ""} onchange="formaOzgardi('usul', this.value)"><span>🏃 Olib ketish</span></label>
+    </div>
+
+    <div class="maydon"><label>Ismingiz *</label>
+      <input value="${esc(forma.ism)}" oninput="forma.ism = this.value" placeholder="Masalan: Aziz" maxlength="60"></div>
+    <div class="maydon"><label>Telefon raqam *</label>
+      <input type="tel" value="${esc(forma.telefon)}" oninput="forma.telefon = this.value" placeholder="+998 90 123 45 67" maxlength="30"></div>
+    ${forma.usul === "yetkazish" ? `
+    <div class="maydon"><label>Manzil *</label>
+      <input value="${esc(forma.manzil)}" oninput="forma.manzil = this.value" placeholder="Ko'cha, uy, xonadon, mo'ljal" maxlength="200"></div>` : ""}
+    <div class="maydon"><label>Izoh (ixtiyoriy)</label>
+      <textarea rows="2" oninput="forma.izoh = this.value" placeholder="Masalan: piyozsiz, achchiq sous qo'shing" maxlength="300">${esc(forma.izoh)}</textarea></div>
+
+    <div class="tanlov">
+      <label><input type="radio" name="tolov" value="naqd" ${forma.tolov === "naqd" ? "checked" : ""} onchange="forma.tolov = this.value"><span>💵 Naqd</span></label>
+      <label><input type="radio" name="tolov" value="karta" ${forma.tolov === "karta" ? "checked" : ""} onchange="forma.tolov = this.value"><span>💳 Karta</span></label>
+    </div>
+
+    <div class="jami-blok">
+      <div><span>Taomlar</span><span>${pul(h.taomlarSumma)}</span></div>
+      ${yetkazishMatni}
+      <div class="umumiy"><span>Jami</span><span>${pul(h.umumiy)}</span></div>
+    </div>
+
+    <div class="xato" id="xato"></div>
+    <button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>
+  `;
+}
+
+function formaOzgardi(nom, qiymat) {
+  forma[nom] = qiymat;
+  savatniChiz();
+}
+
+/* ---------- Buyurtmani serverga yuborish ---------- */
+async function buyurtmaBer(tugma) {
+  const xato = document.getElementById("xato");
+  const korsat = matn => { xato.innerText = matn; xato.style.display = "block"; };
+
+  let muammo = "";
+  if (!forma.ism.trim()) muammo = "Ismingizni kiriting.";
+  else if (forma.telefon.replace(/\D/g, "").length < 9) muammo = "Telefon raqamni to'liq kiriting.";
+  else if (forma.usul === "yetkazish" && !forma.manzil.trim()) muammo = "Manzilni kiriting.";
+  if (muammo) return korsat(muammo);
+
+  saqla();
+  xato.style.display = "none";
+  const eskiMatn = tugma.innerText;
+  tugma.disabled = true;
+  tugma.innerText = "Yuborilmoqda...";
+
+  try {
+    const j = await fetch("/.netlify/functions/buyurtma", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ savat, ...forma })
+    });
+    const natija = await j.json().catch(() => ({}));
+    if (!j.ok || !natija.ok) throw new Error(natija.xato || "Server javob bermadi");
+
+    savat = {};
+    forma.izoh = "";
+    saqla();
+    menyuniChiz();
+    panelniYangila();
+    tayyorOynasi(natija.raqam);
+  } catch (e) {
+    korsat("Buyurtma yuborilmadi: " + e.message);
+    tugma.disabled = false;
+    tugma.innerText = eskiMatn;
+  }
+}
+
+function tayyorOynasi(raqam) {
+  document.getElementById("oyna").innerHTML = `
+    <div class="tayyor">
+      <div class="belgi">✅</div>
+      <h2>Buyurtmangiz qabul qilindi!</h2>
+      <div class="raqam">#${raqam}</div>
+      <p>Tez orada operatorimiz siz bilan bog'lanadi.<br>Rahmat!</p>
+      <button class="ikkinchi-tugma" onclick="savatniYop()">Menyuga qaytish</button>
+    </div>`;
+}
+
+boshla();
+</script>
+</body>
+</html>

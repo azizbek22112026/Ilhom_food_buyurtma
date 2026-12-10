@@ -1,0 +1,35 @@
+{
+  "kafe": {
+    "nomi": "Mazali Lavash",
+    "manzil": "Toshkent, Chilonzor",
+    "ishVaqti": "10:00 – 23:00",
+    "yetkazishNarxi": 10000,
+    "bepulYetkazishDan": 150000
+  },
+  "menyu": [
+    { "kategoriya": "Lavash", "taomlar": [
+      { "id": 1,  "nomi": "Lavash klassik",    "tavsif": "Mol go'shti, pomidor, bodring, sous",   "narx": 32000, "rasm": "🌯" },
+      { "id": 2,  "nomi": "Lavash pishloqli",  "tavsif": "Mol go'shti, pishloq, maxsus sous",     "narx": 36000, "rasm": "🌯" },
+      { "id": 3,  "nomi": "Tovuqli lavash",    "tavsif": "Tovuq go'shti, karam, sarimsoqli sous", "narx": 28000, "rasm": "🌯" },
+      { "id": 4,  "nomi": "Mini lavash",       "tavsif": "Kichik porsiya, bolalar uchun",         "narx": 22000, "rasm": "🌯" }
+    ]},
+    { "kategoriya": "Shaurma va burger", "taomlar": [
+      { "id": 5,  "nomi": "Shaurma",           "tavsif": "Non ichida go'sht va sabzavotlar",      "narx": 30000, "rasm": "🥙" },
+      { "id": 6,  "nomi": "Gamburger",         "tavsif": "Mol go'shti kotleti, salat, sous",      "narx": 29000, "rasm": "🍔" },
+      { "id": 7,  "nomi": "Chizburger",        "tavsif": "Kotlet, ikki qavat pishloq",            "narx": 33000, "rasm": "🍔" }
+    ]},
+    { "kategoriya": "Hot-dog", "taomlar": [
+      { "id": 8,  "nomi": "Hot-dog klassik",   "tavsif": "Sosiska, ketchup, xantal",              "narx": 15000, "rasm": "🌭" },
+      { "id": 9,  "nomi": "Hot-dog kanadskiy", "tavsif": "Ikki sosiska, pishloq, piyoz",          "narx": 22000, "rasm": "🌭" }
+    ]},
+    { "kategoriya": "Qo'shimchalar", "taomlar": [
+      { "id": 10, "nomi": "Kartoshka fri",     "tavsif": "O'rtacha porsiya",                      "narx": 14000, "rasm": "🍟" },
+      { "id": 11, "nomi": "Qo'shimcha sous",   "tavsif": "Pishloqli yoki sarimsoqli",             "narx": 3000,  "rasm": "🥫" }
+    ]},
+    { "kategoriya": "Ichimliklar", "taomlar": [
+      { "id": 12, "nomi": "Coca-Cola 0.5 L",   "tavsif": "Sovuq",                                 "narx": 9000,  "rasm": "🥤" },
+      { "id": 13, "nomi": "Ayron",             "tavsif": "0.5 L",                                 "narx": 7000,  "rasm": "🥛" },
+      { "id": 14, "nomi": "Choy",              "tavsif": "Qora yoki ko'k, choynakda",             "narx": 5000,  "rasm": "🍵" }
+    ]}
+  ]
+}
