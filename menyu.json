@@ -9,7 +9,7 @@
   },
   "menyu": [
     { "kategoriya": "Lavash", "taomlar": [
-      { "id": 1,  "nomi": "Lavash klassik",    "tavsif": "Mol go'shti, pomidor, bodring, sous",   "narx": 32000, "rasm": "🌯" },
+      { "id": 1,  "nomi": "Lavash klassik",    "tavsif": "Mol go'shti, pomidor, bodring, sous",   "narx": 32000, "rasm": "klassicheskiy_lavash" },
       { "id": 2,  "nomi": "Lavash pishloqli",  "tavsif": "Mol go'shti, pishloq, maxsus sous",     "narx": 36000, "rasm": "🌯" },
       { "id": 3,  "nomi": "Tovuqli lavash",    "tavsif": "Tovuq go'shti, karam, sarimsoqli sous", "narx": 28000, "rasm": "🌯" },
       { "id": 4,  "nomi": "Mini lavash",       "tavsif": "Kichik porsiya, bolalar uchun",         "narx": 22000, "rasm": "🌯" }
