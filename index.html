@@ -197,7 +197,7 @@
 
 <div class="yopishqoq">
   <div class="yopishqoq-ichi">
-    <div class="qidiruv"><span>🔍</span><input id="qidiruv" type="search" placeholder="Taom qidirish..." oninput="menyuniChiz()"></div>
+    <div class="qidiruv"><span>🔍</span><input id="qidiruv" type="search" placeholder="Taom qidirish..." oninput="if (tanlanganKat !== -1) bolimgaOt(-1); else menyuniChiz()"></div>
     <nav class="kategoriyalar" id="kategoriyalar"></nav>
   </div>
 </div>
@@ -288,9 +288,9 @@ async function boshla() {
   ishVaqtiniTekshir();
   setInterval(ishVaqtiniTekshir, 60000);
 
-  document.getElementById("kategoriyalar").innerHTML = MENYU.map((k, i) =>
-    `<button class="kat-tugma ${i === 0 ? "faol" : ""}" onclick="bolimgaOt(${i}, this)">${k.kategoriya}</button>`
-  ).join("");
+  document.getElementById("kategoriyalar").innerHTML =
+    `<button class="kat-tugma faol" onclick="bolimgaOt(-1)">Hammasi</button>` +
+    MENYU.map((k, i) => `<button class="kat-tugma" onclick="bolimgaOt(${i})">${k.kategoriya}</button>`).join("");
 
   menyuniChiz();
   panelniYangila();
@@ -300,6 +300,7 @@ function menyuniChiz() {
   const soz = (document.getElementById("qidiruv")?.value || "").trim().toLowerCase();
   const mos = t => !soz || (t.nomi + " " + (t.tavsif || "")).toLowerCase().includes(soz);
   const html = MENYU.map((k, i) => {
+    if (tanlanganKat !== -1 && i !== tanlanganKat) return "";
     const taomlar = k.taomlar.filter(mos);
     if (!taomlar.length) return "";
     return `
@@ -320,7 +321,6 @@ function menyuniChiz() {
     </div>`;
   }).join("");
   document.getElementById("menyu").innerHTML = html || `<p class="topilmadi">"${esc(soz)}" bo'yicha hech narsa topilmadi</p>`;
-  kuzatuvchiniYangila();
 }
 
 function boshqaruvHTML(id) {
@@ -333,28 +333,19 @@ function boshqaruvHTML(id) {
           </div>`;
 }
 
-function bolimgaOt(i, tugma) {
-  const el = document.getElementById("bolim-" + i);
-  if (!el) return;
-  faolKategoriya(i);
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-}
+// -1 = Hammasi, 0, 1, 2... = menyu.json dagi kategoriya tartibi
+let tanlanganKat = -1;
 
-function faolKategoriya(i) {
-  document.querySelectorAll(".kat-tugma").forEach((b, j) => b.classList.toggle("faol", j === i));
-  const t = document.querySelectorAll(".kat-tugma")[i], nav = document.getElementById("kategoriyalar");
+function bolimgaOt(i) {
+  tanlanganKat = i;
+  document.querySelectorAll(".kat-tugma").forEach((b, j) => b.classList.toggle("faol", j === i + 1));
+  const t = document.querySelectorAll(".kat-tugma")[i + 1], nav = document.getElementById("kategoriyalar");
   if (t && nav) nav.scrollTo({ left: t.offsetLeft - nav.clientWidth / 2 + t.clientWidth / 2, behavior: "smooth" });
-}
-
-// Aylantirganda qaysi bo'limda turganini kategoriya tugmasida ko'rsatish
-let kuzatuvchi = null;
-function kuzatuvchiniYangila() {
-  if (!("IntersectionObserver" in window)) return;
-  if (kuzatuvchi) kuzatuvchi.disconnect();
-  kuzatuvchi = new IntersectionObserver(yozuvlar => {
-    yozuvlar.forEach(y => { if (y.isIntersecting) faolKategoriya(Number(y.target.id.split("-")[1])); });
-  }, { rootMargin: "-140px 0px -65% 0px" });
-  document.querySelectorAll(".bolim-nomi").forEach(h => kuzatuvchi.observe(h));
+  menyuniChiz();
+  // menyuning boshiga qaytish (sarlavha ostiga)
+  const menyu = document.getElementById("menyu");
+  const yuqori = menyu.getBoundingClientRect().top + window.scrollY - document.querySelector(".yopishqoq").offsetHeight;
+  if (window.scrollY > yuqori) window.scrollTo({ top: yuqori, behavior: "smooth" });
 }
 
 /* ---------- Savat ---------- */
