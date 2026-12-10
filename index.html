@@ -167,6 +167,19 @@
   .maydon input, .maydon textarea { width: 100%; padding: 13px; font: inherit; font-size: 15px; border: 1.5px solid var(--chiziq); border-radius: 14px; }
   .maydon input:focus, .maydon textarea:focus { outline: none; border-color: var(--asosiy); }
 
+  .joy-tugma {
+    width: 100%; margin-top: 8px; padding: 12px; border-radius: 14px; cursor: pointer;
+    border: 1.5px dashed var(--asosiy); background: #fff7f1; color: var(--asosiy-toq);
+    font: inherit; font-size: 14.5px; font-weight: 700;
+  }
+  .joy-tugma:disabled { opacity: .6; cursor: wait; }
+  .joy-olindi {
+    margin-top: 8px; padding: 11px 12px; border-radius: 14px; background: #eafaf2; color: #17804f;
+    font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .joy-olindi a { color: inherit; }
+  .joy-olindi button { border: none; background: none; color: var(--kulrang); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+  a.chip { color: white; text-decoration: none; }
   .jami-blok { margin-top: 18px; padding: 14px; background: var(--fon); border-radius: 16px; }
   .jami-blok div { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14.5px; }
   .jami-blok .umumiy { font-size: 19px; font-weight: 800; margin-top: 8px; }
@@ -219,7 +232,7 @@
 
 let KAFE = null, MENYU = [], barchaTaomlar = [];
 let savat = {};
-let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd" };
+let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd", joy: null };
 
 const taomTop = id => barchaTaomlar.find(t => t.id === Number(id));
 const pul = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
@@ -249,7 +262,9 @@ function ishVaqtiniTekshir() {
     : `🛵 Yetkazish ${pul(KAFE.yetkazishNarxi)}`;
   document.getElementById("chiplar").innerHTML = `
     <span class="chip"><i class="nuqta ${ochiq ? "" : "yopiq"}"></i>${ochiq ? "Ochiq" : "Yopiq"} · ${KAFE.ochilish} – ${KAFE.yopilish}</span>
-    <span class="chip">📍 ${KAFE.manzil}</span>
+    ${KAFE.xarita
+      ? `<a class="chip" href="${esc(KAFE.xarita)}" target="_blank" rel="noopener">📍 ${KAFE.manzil} ↗</a>`
+      : `<span class="chip">📍 ${KAFE.manzil}</span>`}
     <span class="chip">${yetkazish}</span>`;
   if (oldin !== ochiq && document.getElementById("oyna-fon").classList.contains("ochiq")) savatniChiz();
 }
@@ -423,8 +438,9 @@ function savatniChiz() {
     <div class="maydon"><label>Telefon raqam *</label>
       <input type="tel" value="${esc(forma.telefon)}" oninput="forma.telefon = this.value" placeholder="+998 90 123 45 67" maxlength="30"></div>
     ${forma.usul === "yetkazish" ? `
-    <div class="maydon"><label>Manzil *</label>
-      <input value="${esc(forma.manzil)}" oninput="forma.manzil = this.value" placeholder="Ko'cha, uy, xonadon, mo'ljal" maxlength="200"></div>` : ""}
+    <div class="maydon"><label>Manzil yoki mo'ljal ${forma.joy ? "" : "*"}</label>
+      <input value="${esc(forma.manzil)}" oninput="forma.manzil = this.value" placeholder="Ko'cha, uy, xonadon, mo'ljal" maxlength="200">
+      <div id="joy-blok">${joyHTML()}</div></div>` : ""}
     <div class="maydon"><label>Izoh (ixtiyoriy)</label>
       <textarea rows="2" oninput="forma.izoh = this.value" placeholder="Masalan: piyozsiz, achchiq sous qo'shing" maxlength="300">${esc(forma.izoh)}</textarea></div>
 
@@ -446,6 +462,49 @@ function savatniChiz() {
   `;
 }
 
+/* ---------- Mijozning joylashuvi ---------- */
+function joyHTML() {
+  if (forma.joy) {
+    const { lat, lon, aniqlik } = forma.joy;
+    return `<div class="joy-olindi">
+      <span>✅ Joylashuv olindi${aniqlik ? ` (±${aniqlik} m)` : ""} · <a href="https://yandex.uz/maps/?pt=${lon},${lat}&z=17&l=map" target="_blank" rel="noopener">xaritada</a></span>
+      <button onclick="forma.joy = null; joyniYangila()">o'chirish</button></div>`;
+  }
+  return `<button class="joy-tugma" onclick="joyniOl(this)">📍 Joylashuvimni yuborish</button>`;
+}
+function joyniYangila() {
+  const blok = document.getElementById("joy-blok");
+  if (blok) blok.innerHTML = joyHTML();
+  const label = blok?.parentElement.querySelector("label");
+  if (label) label.innerText = "Manzil yoki mo'ljal" + (forma.joy ? "" : " *");
+}
+function joyniOl(tugma) {
+  const xato = document.getElementById("xato");
+  const korsat = m => { xato.innerText = m; xato.style.display = "block"; };
+  if (!navigator.geolocation) return korsat("Bu brauzer joylashuvni aniqlay olmaydi. Manzilni yozib qoldiring.");
+  tugma.disabled = true;
+  tugma.innerText = "Aniqlanmoqda...";
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      forma.joy = {
+        lat: +p.coords.latitude.toFixed(6),
+        lon: +p.coords.longitude.toFixed(6),
+        aniqlik: Math.round(p.coords.accuracy)
+      };
+      xato.style.display = "none";
+      joyniYangila();
+    },
+    e => {
+      tugma.disabled = false;
+      tugma.innerText = "📍 Joylashuvimni yuborish";
+      korsat(e.code === 1
+        ? "Joylashuvga ruxsat berilmadi. Telefon sozlamalarida brauzerga ruxsat bering yoki manzilni yozing."
+        : "Joylashuvni aniqlab bo'lmadi. GPS yoqilganini tekshiring yoki manzilni yozing.");
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+  );
+}
+
 function formaOzgardi(nom, qiymat) {
   forma[nom] = qiymat;
   savatniChiz();
@@ -459,7 +518,7 @@ async function buyurtmaBer(tugma) {
   let muammo = "";
   if (!forma.ism.trim()) muammo = "Ismingizni kiriting.";
   else if (forma.telefon.replace(/\D/g, "").length < 9) muammo = "Telefon raqamni to'liq kiriting.";
-  else if (forma.usul === "yetkazish" && !forma.manzil.trim()) muammo = "Manzilni kiriting.";
+  else if (forma.usul === "yetkazish" && !forma.manzil.trim() && !forma.joy) muammo = "Manzilni yozing yoki joylashuvingizni yuboring.";
   if (muammo) return korsat(muammo);
 
   saqla();
@@ -472,13 +531,14 @@ async function buyurtmaBer(tugma) {
     const j = await fetch("/.netlify/functions/buyurtma", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ savat, ...forma })
+      body: JSON.stringify({ savat, ...forma, joy: forma.usul === "yetkazish" ? forma.joy : null })
     });
     const natija = await j.json().catch(() => ({}));
     if (!j.ok || !natija.ok) throw new Error(natija.xato || "Server javob bermadi");
 
     savat = {};
     forma.izoh = "";
+    forma.joy = null;
     saqla();
     menyuniChiz();
     panelniYangila();

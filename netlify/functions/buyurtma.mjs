@@ -44,7 +44,15 @@ export default async (req) => {
 
   if (!ism) return xato("Ismingizni kiriting");
   if (telefon.replace(/\D/g, "").length < 9) return xato("Telefon raqamni to'liq kiriting");
-  if (usul === "yetkazish" && !manzil) return xato("Manzilni kiriting");
+  // Mijozning joylashuvi (ixtiyoriy, faqat yetkazib berishda)
+  let joy = null;
+  if (usul === "yetkazish" && b.joy && typeof b.joy === "object") {
+    const lat = Number(b.joy.lat), lon = Number(b.joy.lon);
+    if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) {
+      joy = { lat: +lat.toFixed(6), lon: +lon.toFixed(6), aniqlik: Math.min(Math.round(Number(b.joy.aniqlik) || 0), 100000) };
+    }
+  }
+  if (usul === "yetkazish" && !manzil && !joy) return xato("Manzilni yozing yoki joylashuvingizni yuboring");
 
   // Savatni menyu bo'yicha tekshirish va hisoblash
   const barcha = data.menyu.flatMap(kat => kat.taomlar);
@@ -80,7 +88,10 @@ export default async (req) => {
   m += `💰 JAMI: ${pul(jami)}\n\n`;
   m += `${usul === "yetkazish" ? "🛵 Yetkazib berish" : "🏃 Olib ketish"}\n`;
   m += `👤 ${ism}\n📞 ${telefon}\n`;
-  if (usul === "yetkazish") m += `📍 ${manzil}\n`;
+  if (usul === "yetkazish" && manzil) m += `📍 ${manzil}\n`;
+  if (joy) {
+    m += `🗺 Xarita${joy.aniqlik ? ` (±${joy.aniqlik} m)` : ""}: https://yandex.uz/maps/?pt=${joy.lon},${joy.lat}&z=17&l=map\n`;
+  }
   m += `To'lov: ${tolov === "naqd" ? "💵 Naqd" : "💳 Karta"}\n`;
   if (izoh) m += `💬 ${izoh}\n`;
 
@@ -88,6 +99,14 @@ export default async (req) => {
   if (!natija.ok) {
     console.error("Telegram xatosi:", natija.description);
     return xato("Buyurtmani yuborib bo'lmadi, birozdan keyin qayta urinib ko'ring", 502);
+  }
+
+  // Joylashuvni xaritadagi nuqta sifatida buyurtmaga javob qilib yuboramiz
+  if (joy) {
+    await telegram("sendLocation", {
+      chat_id: CHAT_ID, latitude: joy.lat, longitude: joy.lon,
+      ...(natija.result?.message_id ? { reply_parameters: { message_id: natija.result.message_id } } : {})
+    });
   }
 
   // Hisobot uchun saqlab qo'yamiz (mijozning shaxsiy ma'lumotlarisiz)
