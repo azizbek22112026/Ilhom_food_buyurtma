@@ -44,7 +44,11 @@
       var(--toq);
     padding: 34px 18px 26px;
   }
-  .bosh-ichi { max-width: 1040px; margin: 0 auto; }
+  .bosh-ichi { max-width: 1040px; margin: 0 auto; position: relative; }
+  /* Sozlamalar varag'idagi "fon" rasmi — ustiga matn o'qilishi uchun qorong'i qatlam */
+  .bosh.fonli { background-size: cover; background-position: center; padding-top: 48px; padding-bottom: 32px; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .logo.rasmli { background: white; overflow: hidden; padding: 0; }
   .logo {
     width: 54px; height: 54px; border-radius: 16px;
     background: var(--asosiy); color: white;
@@ -297,9 +301,11 @@ function ishVaqtiniTekshir() {
   const banner = document.getElementById("yopiq-banner");
   banner.innerText = `🌙 Hozir yopiqmiz. Buyurtmalar ${KAFE.ochilish} dan qabul qilinadi.`;
   banner.classList.toggle("korinadi", !ochiq);
-  const yetkazish = KAFE.bepulYetkazishDan > 0
-    ? `🛵 ${pul(KAFE.bepulYetkazishDan)} dan bepul yetkazish`
-    : `🛵 Yetkazish ${pul(KAFE.yetkazishNarxi)}`;
+  const yetkazish = !KAFE.yetkazishNarxi
+    ? `🛵 Bepul yetkazish`
+    : KAFE.bepulYetkazishDan > 0
+      ? `🛵 ${pul(KAFE.bepulYetkazishDan)} dan bepul yetkazish`
+      : `🛵 Yetkazish ${pul(KAFE.yetkazishNarxi)}`;
   document.getElementById("chiplar").innerHTML = `
     <span class="chip"><i class="nuqta ${ochiq ? "" : "yopiq"}"></i>${ochiq ? "Ochiq" : "Yopiq"} · ${KAFE.ochilish} – ${KAFE.yopilish}</span>
     ${KAFE.xarita
@@ -346,7 +352,19 @@ async function boshla() {
 
   document.title = KAFE.nomi + " — Buyurtma";
   document.getElementById("kafe-nomi").innerText = KAFE.nomi;
-  document.getElementById("logo").innerText = (KAFE.nomi || "?").trim().charAt(0).toUpperCase();
+  // Logo: Sozlamalar varag'idagi "logo" havolasi, bo'lmasa nomning birinchi harfi
+  const logo = document.getElementById("logo");
+  if (KAFE.logo) {
+    logo.classList.add("rasmli");
+    logo.innerHTML = `<img src="${esc(KAFE.logo)}" alt="">`;
+    logo.querySelector("img").onerror = () => { logo.classList.remove("rasmli"); logo.innerText = (KAFE.nomi || "?").trim().charAt(0).toUpperCase(); };
+  } else logo.innerText = (KAFE.nomi || "?").trim().charAt(0).toUpperCase();
+  // Fon rasmi
+  if (KAFE.fon) {
+    const bosh = document.querySelector(".bosh");
+    bosh.classList.add("fonli");
+    bosh.style.backgroundImage = `linear-gradient(180deg, rgba(20,14,10,.55), rgba(20,14,10,.85)), url(${JSON.stringify(KAFE.fon)})`;
+  }
   document.getElementById("shior").innerText = KAFE.shior || "Mazali taomlar — tez yetkazib beramiz";
   ishVaqtiniTekshir();
   setInterval(ishVaqtiniTekshir, 60000);

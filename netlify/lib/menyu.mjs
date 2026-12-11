@@ -76,7 +76,7 @@ export function sozlamaQur(qatorlar, asos) {
   const sonli = new Set(["yetkazishnarxi", "bepulyetkazishdan"]);
   const nomlar = { nomi: "nomi", shior: "shior", manzil: "manzil", xarita: "xarita", ochilish: "ochilish",
                    yopilish: "yopilish", yetkazishnarxi: "yetkazishNarxi", bepulyetkazishdan: "bepulYetkazishDan",
-                   karta: "karta", kartaegasi: "kartaEgasi" };
+                   karta: "karta", kartaegasi: "kartaEgasi", logo: "logo", fon: "fon" };
   for (const q of qatorlar) {
     const kalit = sarlavha(String(q[0] ?? ""));
     const qiymat = String(q[1] ?? "").trim();
