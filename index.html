@@ -230,6 +230,21 @@
   .yuborish:disabled { opacity: .6; cursor: wait; }
   .xato { color: #d00; font-size: 14px; margin-top: 10px; display: none; }
 
+  .kuzat-tugma { margin-top: 16px; margin-left: 8px; border: none; cursor: pointer; background: var(--asosiy); color: white;
+    padding: 10px 16px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; display: none; }
+  .kuzat-tugma.korinadi { display: inline-flex; align-items: center; gap: 6px; }
+  .bosqichlar { margin: 14px 0 6px; }
+  .bosqich { display: flex; align-items: center; gap: 12px; padding: 9px 0; color: var(--kulrang); font-weight: 600; font-size: 15px; }
+  .bosqich .doira { width: 30px; height: 30px; border-radius: 50%; background: var(--fon); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .bosqich.otdi { color: var(--matn); }
+  .bosqich.otdi .doira { background: #eafaf2; color: #17804f; }
+  .bosqich.hozir { color: var(--matn); font-weight: 800; }
+  .bosqich.hozir .doira { background: var(--asosiy); color: white; }
+  .bekor-karta { margin-top: 12px; padding: 16px; border-radius: 16px; background: #fdecec; color: #8a1f1f; }
+  .bekor-karta b { display: block; font-size: 17px; margin-bottom: 6px; }
+  .xarita { height: 230px; border-radius: 16px; overflow: hidden; margin-top: 12px; background: var(--fon); }
+  .xarita-izoh { font-size: 12.5px; color: var(--kulrang); margin-top: 6px; }
+  .kuzat-taomlar { margin-top: 14px; padding: 12px 14px; background: var(--fon); border-radius: 14px; font-size: 14px; line-height: 1.6; }
   .tayyor { text-align: center; padding: 20px 0; }
   .tayyor .belgi-katta { font-size: 64px; }
   .tayyor h2 { margin: 10px 0 4px; font-weight: 800; }
@@ -247,6 +262,7 @@
     <p class="shior" id="shior"></p>
     <div class="chiplar" id="chiplar"></div>
     <button class="ornatish" id="ornatish" onclick="ilovaniOrnat()">📲 Ilovani telefonga o'rnatish</button>
+    <button class="kuzat-tugma" id="kuzat-tugma" onclick="oxirgiBuyurtmani()">📦 Buyurtmam qayerda?</button>
     <p class="ios-maslahat" id="ios-maslahat">📲 Ilova qilib o'rnatish: pastdagi <b>Ulashish</b> ⬆️ tugmasini bosing → <b>«На экран Домой»</b></p>
   </div>
 </header>
@@ -466,6 +482,7 @@ function savatniOch() {
   savatniChiz();
 }
 function savatniYop() {
+  kuzatishniTo_xtat();
   document.getElementById("oyna-fon").classList.remove("ochiq");
   document.body.style.overflow = "";
 }
@@ -650,6 +667,7 @@ async function buyurtmaBer(tugma) {
     const natija = await j.json().catch(() => ({}));
     if (!j.ok || !natija.ok) throw new Error(natija.xato || "Server javob bermadi");
 
+    buyurtmaniEslab(natija.raqam, natija.token, forma.usul === "yetkazish" ? forma.joy : null);
     savat = {};
     forma.izoh = "";
     forma.joy = null;
@@ -657,7 +675,7 @@ async function buyurtmaBer(tugma) {
     saqla();
     menyuniChiz();
     panelniYangila();
-    tayyorOynasi(natija.raqam);
+    tayyorOynasi(natija.raqam, natija.token);
   } catch (e) {
     korsat("Buyurtma yuborilmadi: " + e.message);
     tugma.disabled = false;
@@ -665,15 +683,133 @@ async function buyurtmaBer(tugma) {
   }
 }
 
-function tayyorOynasi(raqam) {
+function tayyorOynasi(raqam, token) {
   document.getElementById("oyna").innerHTML = `
     <div class="tayyor">
       <div class="belgi-katta">✅</div>
       <h2>Buyurtmangiz qabul qilindi!</h2>
       <div class="raqam">#${raqam}</div>
-      <p>Tez orada operatorimiz siz bilan bog'lanadi.<br>Rahmat!</p>
+      <p>Buyurtmangiz holatini shu yerda kuzatib borishingiz mumkin.<br>Rahmat!</p>
+      ${token ? `<button class="yuborish" style="background: var(--asosiy)" onclick="kuzatishniOch('${token}')">📍 Buyurtmani kuzatish</button>` : ""}
       <button class="ikkinchi-tugma" onclick="savatniYop()">Menyuga qaytish</button>
     </div>`;
+}
+
+/* ---------- Buyurtmani kuzatish ---------- */
+const KUZAT_KALITI = "buyurtmalarim";
+function buyurtmalarim() { try { return JSON.parse(localStorage.getItem(KUZAT_KALITI)) || []; } catch (e) { return []; } }
+function buyurtmalarniSaqla(r) { try { localStorage.setItem(KUZAT_KALITI, JSON.stringify(r.slice(-10))); } catch (e) {} }
+function buyurtmaniEslab(raqam, token, joy) {
+  if (!token) return;
+  buyurtmalarniSaqla([...buyurtmalarim(), { raqam, token, joy, vaqt: Date.now(), yakun: false }]);
+  kuzatTugmasiniYangila();
+}
+function faolBuyurtma() {
+  const kun = 24 * 3600 * 1000;
+  return buyurtmalarim().filter(b => !b.yakun && Date.now() - b.vaqt < kun).pop();
+}
+function kuzatTugmasiniYangila() {
+  document.getElementById("kuzat-tugma").classList.toggle("korinadi", !!faolBuyurtma());
+}
+function oxirgiBuyurtmani() { const b = faolBuyurtma(); if (b) kuzatishniOch(b.token); }
+
+let kuzatTaymer = null, xarita = null, kuryerBelgi = null;
+function kuzatishniTo_xtat() { clearTimeout(kuzatTaymer); kuzatTaymer = null; if (xarita) { xarita.remove(); xarita = null; kuryerBelgi = null; } }
+
+async function kuzatishniOch(token) {
+  kuzatishniTo_xtat();
+  document.getElementById("oyna-fon").classList.add("ochiq");
+  document.body.style.overflow = "hidden";
+  document.getElementById("oyna").innerHTML = `<div class="oyna-sarlavha"><h2>Buyurtma holati</h2><button class="yopish" onclick="savatniYop()">×</button></div><p class="bosh-xato">Yuklanmoqda...</p>`;
+  kuzatYangila(token);
+}
+
+const BOSQICHLAR = [
+  { k: "yangi", nom: "Buyurtma yuborildi", b: "📨" },
+  { k: "qabul", nom: "Qabul qilindi", b: "✅" },
+  { k: "tayyor", nom: "Tayyor", b: "🍳" },
+  { k: "yolda", nom: "Kuryer yo'lda", b: "🛵", faqatYetkazish: true },
+  { k: "topshirildi", nom: "Topshirildi", b: "🎉" }
+];
+
+async function kuzatYangila(token) {
+  let d;
+  try {
+    const j = await fetch("/.netlify/functions/holat?t=" + token, { cache: "no-store" });
+    d = await j.json();
+    if (!d.ok) throw new Error(d.xato || "Xato");
+  } catch (e) {
+    if (!document.getElementById("oyna-fon").classList.contains("ochiq")) return;
+    document.getElementById("oyna").innerHTML = `<div class="oyna-sarlavha"><h2>Buyurtma holati</h2><button class="yopish" onclick="savatniYop()">×</button></div>
+      <p class="bosh-xato">Holatni olib bo'lmadi: ${esc(e.message)}.<br>Internetni tekshirib, qaytadan urinib ko'ring.</p>`;
+    kuzatTaymer = setTimeout(() => kuzatYangila(token), 20000);
+    return;
+  }
+  if (!document.getElementById("oyna-fon").classList.contains("ochiq")) return;   // oyna yopilgan
+
+  const yakun = d.holat === "topshirildi" || d.holat === "bekor";
+  if (yakun) {
+    buyurtmalarniSaqla(buyurtmalarim().map(b => b.token === token ? { ...b, yakun: true } : b));
+    kuzatTugmasiniYangila();
+  }
+  const mening = buyurtmalarim().find(b => b.token === token) || {};
+  const bosqichlar = BOSQICHLAR.filter(b => !b.faqatYetkazish || d.usul === "yetkazish");
+  const hozirgi = bosqichlar.findIndex(b => b.k === d.holat);
+
+  let html = `<div class="oyna-sarlavha"><h2>Buyurtma #${esc(d.raqam)}</h2><button class="yopish" onclick="savatniYop()">×</button></div>`;
+  if (d.holat === "bekor") {
+    html += `<div class="bekor-karta"><b>❌ Buyurtma bekor qilindi</b>${d.izoh ? esc(d.izoh) : "Batafsil ma'lumot uchun kafega qo'ng'iroq qiling."}</div>`;
+  } else {
+    html += `<div class="bosqichlar">` + bosqichlar.map((b, i) =>
+      `<div class="bosqich ${i < hozirgi ? "otdi" : i === hozirgi ? "hozir" : ""}"><span class="doira">${i < hozirgi ? "✓" : b.b}</span>${b.nom}</div>`
+    ).join("") + `</div>`;
+    if (d.kuryer) html += `<div class="xarita" id="xarita"></div><div class="xarita-izoh">🛵 Kuryer joylashuvi ${d.kuryer.yangilandi < 60 ? "hozirgina" : Math.round(d.kuryer.yangilandi / 60) + " daqiqa oldin"} yangilandi</div>`;
+    else if (d.holat === "yolda") html += `<div class="xarita-izoh">🛵 Kuryer yo'lga chiqdi. Uning joylashuvi tez orada xaritada ko'rinadi.</div>`;
+  }
+  html += `<div class="kuzat-taomlar">${(d.taomlar || []).map(t => `${esc(t.nomi)} × ${t.soni}`).join("<br>")}<br><b>Jami: ${pul(d.jami)}</b> · ${d.tolov === "karta" ? "Karta" : "Naqd"}</div>`;
+  html += `<button class="ikkinchi-tugma" onclick="savatniYop()">Menyuga qaytish</button>`;
+
+  const eskiXarita = xarita && d.kuryer;
+  if (!eskiXarita) { if (xarita) { xarita.remove(); xarita = null; kuryerBelgi = null; } document.getElementById("oyna").innerHTML = html; }
+  else {
+    // xaritani qayta chizmasdan faqat matnni yangilaymiz
+    const izoh = document.querySelector(".xarita-izoh");
+    if (izoh) izoh.innerHTML = `🛵 Kuryer joylashuvi ${d.kuryer.yangilandi < 60 ? "hozirgina" : Math.round(d.kuryer.yangilandi / 60) + " daqiqa oldin"} yangilandi`;
+  }
+  if (d.kuryer) xaritaniChiz(d.kuryer, mening.joy);
+  if (!yakun) kuzatTaymer = setTimeout(() => kuzatYangila(token), 15000);
+}
+
+// Xarita (OpenStreetMap, Leaflet) faqat kerak bo'lganda yuklanadi
+let leafletVada = null;
+function leafletYukla() {
+  if (window.L) return Promise.resolve();
+  if (leafletVada) return leafletVada;
+  leafletVada = new Promise((ok, xato) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; js.onload = ok; js.onerror = xato;
+    document.head.appendChild(js);
+  });
+  return leafletVada;
+}
+async function xaritaniChiz(k, joy) {
+  try { await leafletYukla(); } catch (e) { return; }
+  const el = document.getElementById("xarita");
+  if (!el) return;
+  const belgi = (t, rang) => L.divIcon({ className: "", iconSize: [36, 36], iconAnchor: [18, 18],
+    html: `<div style="width:36px;height:36px;border-radius:50%;background:${rang};display:flex;align-items:center;justify-content:center;font-size:19px;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3)">${t}</div>` });
+  if (!xarita) {
+    xarita = L.map(el, { zoomControl: false, attributionControl: true }).setView([k.lat, k.lon], 15);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(xarita);
+    kuryerBelgi = L.marker([k.lat, k.lon], { icon: belgi("🛵", "#ff6b1a") }).addTo(xarita);
+    if (joy) {
+      L.marker([joy.lat, joy.lon], { icon: belgi("🏠", "#1c1410") }).addTo(xarita);
+      xarita.fitBounds([[k.lat, k.lon], [joy.lat, joy.lon]], { padding: [40, 40], maxZoom: 16 });
+    }
+  } else kuryerBelgi.setLatLng([k.lat, k.lon]);
 }
 
 /* ---------- Telefonga o'rnatish (PWA) ---------- */
@@ -711,7 +847,11 @@ if (telegramIchida) {
   if (foydalanuvchi && !forma.ism) forma.ism = [foydalanuvchi.first_name, foydalanuvchi.last_name].filter(Boolean).join(" ");
 }
 
-boshla();
+boshla().then(() => {
+  kuzatTugmasiniYangila();
+  const t = new URLSearchParams(location.search).get("kuzat");
+  if (t && /^[a-f0-9]{32}$/.test(t)) kuzatishniOch(t);
+});
 </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // Sahifadan kelgan buyurtmani tekshiradi, saqlaydi va Telegram guruhiga yuboradi.
 // Narxlar mijozdan emas, menyu.json dan hisoblanadi — hech kim narxni o'zgartira olmaydi.
+import { randomUUID } from "node:crypto";
 import { menyuniOl } from "../lib/menyu.mjs";
 import { telegram, tugmalar, HOLATLAR, pul, hozirgiVaqt, sanaKaliti, ochiqmi, ombor } from "../lib/telegram.mjs";
 
@@ -128,8 +129,10 @@ export default async (req) => {
   }
 
   // To'lov cheki
+  let chekXabar = null;
   if (chek) {
     const c = await chekYubor(chek, CHAT_ID, `💳 #${raqam} to'lov cheki · ${pul(jami)}`, natija.result?.message_id);
+    chekXabar = c.result?.message_id || null;
     if (!c.ok) {
       console.error("Chek yuborilmadi:", c.description);
       await telegram("sendMessage", { chat_id: CHAT_ID, text: `⚠️ #${raqam} buyurtmaning to'lov chekini yuborib bo'lmadi. Mijozdan qayta so'rang.` });
@@ -137,21 +140,27 @@ export default async (req) => {
   }
 
   // Joylashuvni xaritadagi nuqta sifatida buyurtmaga javob qilib yuboramiz
+  let joyXabar = null;
   if (joy) {
-    await telegram("sendLocation", {
+    const jx = await telegram("sendLocation", {
       chat_id: CHAT_ID, latitude: joy.lat, longitude: joy.lon,
       ...(natija.result?.message_id ? { reply_parameters: { message_id: natija.result.message_id } } : {})
     });
+    joyXabar = jx.result?.message_id || null;
   }
 
   // Hisobot uchun saqlab qo'yamiz (mijozning shaxsiy ma'lumotlarisiz)
+  // Mijoz buyurtmani kuzatishi uchun maxfiy kalit (faqat shu mijozda bo'ladi)
+  const token = randomUUID().replace(/-/g, "");
   try {
     await ombor().setJSON(`kun/${sana}/${raqam}`, {
-      raqam, vaqt: hozirgiVaqt(), taomlar, summa, yetkazish, jami, usul, tolov, holat: "yangi"
+      raqam, vaqt: hozirgiVaqt(), taomlar, summa, yetkazish, jami, usul, tolov, holat: "yangi", joyXabar, chekXabar,
+      token, xabar: natija.result?.message_id || null
     });
+    await ombor().setJSON(`kuzat/${token}`, { kalit: `kun/${sana}/${raqam}` });
   } catch (e) {
     console.error("Saqlash xatosi:", e);
   }
 
-  return javob({ ok: true, raqam });
+  return javob({ ok: true, raqam, token });
 };
