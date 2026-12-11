@@ -346,6 +346,6 @@ export async function navbat(daqiqaBittaga = 8) {
     const f = (await ombor().get("faol", { type: "json" })) || {};
     const endi = Date.now();
     const oshxonada = Object.values(f).filter(v => (v.holat === "yangi" || v.holat === "qabul") && endi - v.vaqt < 6 * 3600 * 1000).length;
-    return { oshxonada, daqiqa: Math.max(10, Math.round((oshxonada + 1) * daqiqaBittaga / 5) * 5) };
+    return { oshxonada, daqiqa: Math.max(5, Math.round((oshxonada + 1) * daqiqaBittaga / 5) * 5) };
   } catch { return null; }
 }

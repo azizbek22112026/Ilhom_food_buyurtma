@@ -340,7 +340,7 @@ function ishVaqtiniTekshir() {
       ? `<a class="chip" href="${esc(KAFE.xarita)}" target="_blank" rel="noopener">📍 ${KAFE.manzil} ↗</a>`
       : `<span class="chip">📍 ${KAFE.manzil}</span>`}
     <span class="chip">${yetkazish}</span>
-    ${ochiq && NAVBAT ? `<span class="chip">⏱ ~${NAVBAT.daqiqa} daqiqa${NAVBAT.oshxonada ? ` · oshxonada ${NAVBAT.oshxonada} ta` : ""}</span>` : ""}
+    ${ochiq && NAVBAT ? `<span class="chip">${NAVBAT.oshxonada ? `⏱ Navbatda ${NAVBAT.oshxonada} ta buyurtma` : "🟢 Navbat yo'q"}</span>` : ""}
     ${HAVO ? `<span class="chip">${HAVO.belgi} ${HAVO.harorat > 0 ? "+" : ""}${HAVO.harorat}°</span>` : ""}`;
   if (oldin !== ochiq && document.getElementById("oyna-fon").classList.contains("ochiq")) savatniChiz();
 }
@@ -416,8 +416,8 @@ function kategoriyalarniChiz() {
    Issiq kunda ichimliklar, sovuq yoki yomg'irli kunda issiq taomlar yuqoriga chiqadi. */
 async function havoniOl() {
   try {
-    let [lat, lon] = String(KAFE.joylashuv || "40.65, 68.67").split(",").map(Number);
-    if (!isFinite(lat) || !isFinite(lon)) { lat = 40.65; lon = 68.67; }
+    let [lat, lon] = String(KAFE.joylashuv || "40.70889, 68.84194").split(",").map(Number);
+    if (!isFinite(lat) || !isFinite(lon)) { lat = 40.70889; lon = 68.84194; }
     let d = null;
     try { const k = JSON.parse(localStorage.getItem("havo")); if (k && Date.now() - k.vaqt < 30 * 60000 && k.lat === lat) d = k.d; } catch (e) {}
     if (!d) {
@@ -610,7 +610,7 @@ function savatniChiz() {
 
     <div class="xato" id="xato"></div>
     ${ochiq
-      ? `${NAVBAT ? `<div class="navbat-izoh">⏱ Taxminan ${NAVBAT.daqiqa} daqiqada tayyor bo'ladi${NAVBAT.oshxonada ? ` · oshxonada ${NAVBAT.oshxonada} ta buyurtma` : ""}</div>` : ""}<button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>`
+      ? `${NAVBAT ? `<div class="navbat-izoh">${NAVBAT.oshxonada ? `⏱ Oldingizda ${NAVBAT.oshxonada} ta buyurtma bor · sizniki taxminan ${NAVBAT.daqiqa} daqiqada tayyor` : `🟢 Navbat yo'q · sizniki taxminan ${NAVBAT.daqiqa} daqiqada tayyor`}</div>` : ""}<button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>`
       : `<button class="yuborish" style="background: var(--kulrang)" disabled>🌙 Hozir yopiq · ${KAFE.ochilish} dan ochiladi</button>`}
   `;
 }
