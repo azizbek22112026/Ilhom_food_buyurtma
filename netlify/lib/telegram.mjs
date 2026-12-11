@@ -1,5 +1,6 @@
 // Barcha funksiyalar ishlatadigan umumiy yordamchilar
 import { getStore } from "@netlify/blobs";
+import { createHmac } from "node:crypto";
 
 export async function telegram(metod, parametrlar) {
   try {
@@ -165,6 +166,12 @@ export function hisobotMatni(buyurtmalar, boshi, oxiri) {
     m += `\n🏆 Eng ko'p sotilgan:\n`;
     top.forEach(([nomi, x], i) => { m += `${i + 1}. ${nomi} — ${x.soni} ta (${pul(x.summa)})\n`; });
   }
+  const baholar = buyurtmalar.filter(b => b.baho);
+  if (baholar.length) {
+    const ort = baholar.reduce((s, b) => s + b.baho, 0) / baholar.length;
+    const past = baholar.filter(b => b.baho <= 3).length;
+    m += `\n⭐ O'rtacha baho: ${ort.toFixed(1)} / 5 (${baholar.length} ta baho${past ? `, ${past} tasi past` : ""})\n`;
+  }
   if (tugallanmagan) m += `\n⚠️ "Topshirildi" belgilanmagan: ${tugallanmagan} ta`;
   return m.trim();
 }
@@ -173,14 +180,16 @@ export function hisobotMatni(buyurtmalar, boshi, oxiri) {
 export function hisobotCsv(buyurtmalar) {
   const holatNomi = { yangi: "Yangi", qabul: "Qabul qilindi", tayyor: "Tayyor", yolda: "Yo'lda", topshirildi: "Topshirildi", bekor: "Bekor qilindi" };
   const k = v => { const t = String(v ?? ""); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const qatorlar = [["Sana", "Vaqt", "Raqam", "Holat", "Taomlar", "Taomlar summasi", "Yetkazish", "Jami", "Usul", "To'lov", "Izoh"]];
+  const qatorlar = [["Sana", "Vaqt", "Raqam", "Holat", "Taomlar", "Taomlar summasi", "Yetkazish", "Jami", "Usul", "To'lov", "Izoh", "Baho", "Baho izohi"]];
   for (const b of buyurtmalar) qatorlar.push([
     sanaKorinish(b.sana), b.vaqt, "#" + b.raqam, holatNomi[b.holat] || b.holat,
     b.taomlar.map(t => `${t.nomi} × ${t.soni}`).join(", "),
     b.summa, b.yetkazish, b.jami,
     b.usul === "yetkazish" ? "Yetkazib berish" : "Olib ketish",
     b.tolov === "karta" ? "Karta" : "Naqd",
-    b.izoh || ""
+    b.izoh || "",
+    b.baho || "",
+    b.bahoIzoh || ""
   ]);
   return "﻿" + qatorlar.map(q => q.map(k).join(";")).join("\r\n") + "\r\n";
 }
@@ -253,4 +262,90 @@ export function davrniTushun(matn) {
 // Tungi avtomatik hisobot uchun (eskicha nom saqlanadi)
 export async function kunlikHisobot(sana) {
   return hisobotMatni(await kunniOl(sana), sana, sana);
+}
+
+
+/* ---------- Bot nomi (sayt "Telegram'da kuzatish" havolasi uchun) ---------- */
+let botNomiKesh = null;
+export async function botNomi() {
+  if (botNomiKesh) return botNomiKesh;
+  const r = await telegram("getMe", {});
+  if (r.ok) botNomiKesh = r.result.username;
+  return botNomiKesh;
+}
+
+/* ---------- Telegram Mini App foydalanuvchisini tekshirish ----------
+   Telegram yuborgan initData imzosini bot tokeni bilan tekshiramiz — soxta bo'lsa, rad etiladi. */
+export function tgFoydalanuvchi(initData) {
+  try {
+    if (!initData || typeof initData !== "string" || initData.length > 4096) return null;
+    const p = new URLSearchParams(initData);
+    const hash = p.get("hash");
+    if (!hash) return null;
+    p.delete("hash");
+    const qator = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+    const kalit = createHmac("sha256", "WebAppData").update(process.env.BOT_TOKEN || "").digest();
+    if (createHmac("sha256", kalit).update(qator).digest("hex") !== hash) return null;
+    if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > 86400) return null;
+    const u = JSON.parse(p.get("user") || "null");
+    return u && u.id ? u : null;
+  } catch { return null; }
+}
+
+/* ---------- Mijozga holat haqida Telegram xabar ---------- */
+export function bahoTugmalari(token) {
+  return { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n} ⭐`, callback_data: `r:${token}:${n}` }))] };
+}
+export async function mijozgaXabar(b, holat, sayt) {
+  if (!b || !b.mijozChat) return;
+  const r = `#${b.raqam}`;
+  const kuzat = sayt && b.token ? { inline_keyboard: [[{ text: "📍 Buyurtmani kuzatish", url: `${sayt}/?kuzat=${b.token}` }]] } : undefined;
+  const matnlar = {
+    qabul: `✅ ${r} buyurtmangiz qabul qilindi va tayyorlanmoqda.`,
+    tayyor: b.usul === "yetkazish" ? `🍳 ${r} buyurtmangiz tayyor! Kuryer tez orada yo'lga chiqadi.` : `🍳 ${r} buyurtmangiz tayyor, olib ketishingiz mumkin.`,
+    yolda: `🛵 ${r} buyurtmangiz yo'lda! Kuryerni xaritada kuzatishingiz mumkin.`,
+    topshirildi: `🎉 ${r} buyurtmangiz topshirildi. Yoqimli ishtaha!\n\nXizmatimizni baholang:`,
+    bekor: `❌ ${r} buyurtmangiz bekor qilindi.${b.izoh ? "\nSabab: " + b.izoh : ""}\n\nNoqulaylik uchun uzr so'raymiz.`
+  };
+  if (!matnlar[holat]) return;
+  const tugmalar = holat === "topshirildi" ? (b.baho ? undefined : bahoTugmalari(b.token)) : holat === "bekor" ? undefined : kuzat;
+  await telegram("sendMessage", { chat_id: b.mijozChat, text: matnlar[holat], ...(tugmalar ? { reply_markup: tugmalar } : {}) });
+}
+
+/* ---------- Baho: saqlash va past bahoni guruhga yuborish ---------- */
+export async function bahoniSaqla(kalit, baho, izoh) {
+  const o = ombor();
+  const b = await o.get(kalit, { type: "json" });
+  if (!b) return null;
+  if (baho) b.baho = baho;
+  if (izoh) b.bahoIzoh = String(izoh).slice(0, 300);
+  await o.setJSON(kalit, b);
+  // Past baho (3 va undan kam) va unga yozilgan izoh guruhga darhol yuboriladi
+  if (b.baho && b.baho <= 3) {
+    const sarlavha = baho ? `${"⭐".repeat(b.baho)} #${b.raqam} buyurtmaga past baho: ${b.baho}/5` : `💬 #${b.raqam} (baho ${b.baho}/5) mijoz izohi`;
+    await telegram("sendMessage", { chat_id: process.env.CHAT_ID,
+      text: sarlavha + (b.bahoIzoh ? `\n«${b.bahoIzoh}»` : "") + (baho ? `\n${b.taomlar.map(t => `${t.nomi} × ${t.soni}`).join(", ")}` : "") });
+  }
+  return b;
+}
+
+/* ---------- Jonli navbat: oshxonadagi faol buyurtmalar ---------- */
+export async function faolYangila(kalit, holat) {
+  try {
+    const o = ombor();
+    const f = (await o.get("faol", { type: "json" })) || {};
+    const endi = Date.now();
+    for (const [k, v] of Object.entries(f)) if (endi - v.vaqt > 6 * 3600 * 1000) delete f[k];   // eski yozuvlarni tozalash
+    if (holat === "topshirildi" || holat === "bekor") delete f[kalit];
+    else f[kalit] = { holat, vaqt: f[kalit]?.vaqt || endi };
+    await o.setJSON("faol", f);
+  } catch (e) { console.error("Navbat xatosi:", e); }
+}
+export async function navbat(daqiqaBittaga = 8) {
+  try {
+    const f = (await ombor().get("faol", { type: "json" })) || {};
+    const endi = Date.now();
+    const oshxonada = Object.values(f).filter(v => (v.holat === "yangi" || v.holat === "qabul") && endi - v.vaqt < 6 * 3600 * 1000).length;
+    return { oshxonada, daqiqa: Math.max(10, Math.round((oshxonada + 1) * daqiqaBittaga / 5) * 5) };
+  } catch { return null; }
 }

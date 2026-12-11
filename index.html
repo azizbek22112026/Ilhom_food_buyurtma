@@ -77,6 +77,17 @@
   .ios-maslahat.korinadi { display: block; }
   .yopiq-banner { display: none; background: #2a1f1a; color: #ffd7c2; text-align: center; padding: 10px 14px; font-size: 14px; font-weight: 600; }
   .yopiq-banner.korinadi { display: block; }
+  .havo-banner { display: none; text-align: center; padding: 10px 14px; font-size: 14px; font-weight: 700; background: #fff1e4; color: #8a3b06; }
+  .havo-banner.korinadi { display: block; }
+  .havo-banner.sovuq { background: #e8f1fb; color: #1d4a7a; }
+  .navbat-izoh { margin-top: 12px; font-size: 13.5px; color: var(--kulrang); text-align: center; }
+  .yulduzlar { display: flex; justify-content: center; gap: 6px; margin: 10px 0; }
+  .yulduzlar button { font-size: 32px; background: none; border: none; cursor: pointer; filter: grayscale(1); opacity: .45; transition: .15s; padding: 2px; }
+  .yulduzlar button.tanlangan { filter: none; opacity: 1; transform: scale(1.08); }
+  .baho-blok { margin-top: 14px; padding: 14px; border-radius: 16px; background: #fff7f1; text-align: center; }
+  .baho-blok textarea { width: 100%; margin-top: 6px; padding: 10px; font: inherit; font-size: 14px; border: 1.5px solid var(--chiziq); border-radius: 12px; }
+  .tg-havola { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 11px 16px; border-radius: 12px;
+    background: #229ed9; color: white; text-decoration: none; font-weight: 800; font-size: 14.5px; }
 
   /* ---------- Qidiruv va kategoriyalar ---------- */
   .yopishqoq { position: sticky; top: 0; z-index: 5; background: rgba(247,243,239,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--chiziq); }
@@ -267,6 +278,7 @@
   </div>
 </header>
 <div class="yopiq-banner" id="yopiq-banner"></div>
+<div class="havo-banner" id="havo-banner"></div>
 
 <div class="yopishqoq">
   <div class="yopishqoq-ichi">
@@ -290,7 +302,7 @@
 /* Menyu va kafe ma'lumotlari menyu.json faylida.
    Buyurtma server orqali (Netlify funksiyasi) Telegram guruhiga yuboriladi. */
 
-let KAFE = null, MENYU = [], barchaTaomlar = [];
+let KAFE = null, MENYU = [], barchaTaomlar = [], NAVBAT = null, HAVO = null;
 let savat = {};
 let forma = { usul: "yetkazish", ism: "", telefon: "", manzil: "", izoh: "", tolov: "naqd", joy: null, chek: null };
 
@@ -327,7 +339,9 @@ function ishVaqtiniTekshir() {
     ${KAFE.xarita
       ? `<a class="chip" href="${esc(KAFE.xarita)}" target="_blank" rel="noopener">📍 ${KAFE.manzil} ↗</a>`
       : `<span class="chip">📍 ${KAFE.manzil}</span>`}
-    <span class="chip">${yetkazish}</span>`;
+    <span class="chip">${yetkazish}</span>
+    ${ochiq && NAVBAT ? `<span class="chip">⏱ ~${NAVBAT.daqiqa} daqiqa${NAVBAT.oshxonada ? ` · oshxonada ${NAVBAT.oshxonada} ta` : ""}</span>` : ""}
+    ${HAVO ? `<span class="chip">${HAVO.belgi} ${HAVO.harorat > 0 ? "+" : ""}${HAVO.harorat}°</span>` : ""}`;
   if (oldin !== ochiq && document.getElementById("oyna-fon").classList.contains("ochiq")) savatniChiz();
 }
 
@@ -355,6 +369,7 @@ async function boshla() {
     }
     KAFE = d.kafe;
     MENYU = d.menyu;
+    NAVBAT = d.navbat || null;
   } catch (e) {
     document.getElementById("menyu").innerHTML =
       `<p class="bosh-xato">Menyuni yuklab bo'lmadi.<br>Sahifani internetdagi manzili orqali oching (faylni ikki marta bosib emas).</p>`;
@@ -385,12 +400,55 @@ async function boshla() {
   ishVaqtiniTekshir();
   setInterval(ishVaqtiniTekshir, 60000);
 
-  document.getElementById("kategoriyalar").innerHTML =
-    `<button class="kat-tugma faol" onclick="bolimgaOt(-1)">Hammasi</button>` +
-    MENYU.map((k, i) => `<button class="kat-tugma" onclick="bolimgaOt(${i})">${k.kategoriya}</button>`).join("");
-
+  kategoriyalarniChiz();
   menyuniChiz();
   panelniYangila();
+  havoniOl();
+}
+
+function kategoriyalarniChiz() {
+  document.getElementById("kategoriyalar").innerHTML =
+    `<button class="kat-tugma ${tanlanganKat === -1 ? "faol" : ""}" onclick="bolimgaOt(-1)">Hammasi</button>` +
+    MENYU.map((k, i) => `<button class="kat-tugma ${tanlanganKat === i ? "faol" : ""}" onclick="bolimgaOt(${i})">${k.kategoriya}</button>`).join("");
+}
+
+/* ---------- Ob-havo (Open-Meteo, bepul) ----------
+   Issiq kunda ichimliklar, sovuq yoki yomg'irli kunda issiq taomlar yuqoriga chiqadi. */
+async function havoniOl() {
+  try {
+    let [lat, lon] = String(KAFE.joylashuv || "40.65, 68.67").split(",").map(Number);
+    if (!isFinite(lat) || !isFinite(lon)) { lat = 40.65; lon = 68.67; }
+    let d = null;
+    try { const k = JSON.parse(localStorage.getItem("havo")); if (k && Date.now() - k.vaqt < 30 * 60000 && k.lat === lat) d = k.d; } catch (e) {}
+    if (!d) {
+      const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`);
+      d = (await j.json()).current;
+      try { localStorage.setItem("havo", JSON.stringify({ vaqt: Date.now(), lat, d })); } catch (e) {}
+    }
+    const harorat = Math.round(d.temperature_2m), kod = d.weather_code;
+    const yomgir = (kod >= 51 && kod <= 67) || (kod >= 80 && kod <= 82) || kod >= 95;
+    const qor = (kod >= 71 && kod <= 77) || kod === 85 || kod === 86;
+    const belgi = qor ? "🌨" : yomgir ? "🌧" : kod >= 45 && kod <= 48 ? "🌫" : kod <= 1 ? (harorat >= 28 ? "☀️" : "🌤") : "⛅";
+    HAVO = { harorat, belgi };
+
+    const banner = document.getElementById("havo-banner");
+    let ustun = null;
+    if (harorat >= 30) {
+      banner.innerText = `☀️ Bugun +${harorat}°! Sovuq ichimliklar bilan salqinlang 🥤`;
+      banner.className = "havo-banner korinadi";
+      ustun = /ichimlik|napitok|drink|sharbat|sok|kola/i;
+    } else if (qor || yomgir || harorat <= 8) {
+      banner.innerText = `${belgi} ${qor ? "Qor yog'yapti" : yomgir ? "Yomg'ir yog'yapti" : "Havo sovuq"} (${harorat > 0 ? "+" : ""}${harorat}°). Issiq taom bilan isining 🍕`;
+      banner.className = "havo-banner korinadi sovuq";
+      ustun = /pizza|pitsa|lavash|sho.?rva|shorva|issiq|qahva|coffee|kofe|choy/i;
+    }
+    // Mos kategoriyalarni yuqoriga chiqaramiz (tartib faqat "Hammasi" ko'rinishida)
+    if (ustun) {
+      const yangi = [...MENYU].sort((a, b) => (ustun.test(b.kategoriya) ? 1 : 0) - (ustun.test(a.kategoriya) ? 1 : 0));
+      if (yangi.some((k, i) => k !== MENYU[i])) { MENYU = yangi; tanlanganKat = -1; kategoriyalarniChiz(); menyuniChiz(); }
+    }
+    ishVaqtiniTekshir();
+  } catch (e) { /* ob-havo ishlamasa, sayt odatdagidek qoladi */ }
 }
 
 function menyuniChiz() {
@@ -552,7 +610,7 @@ function savatniChiz() {
 
     <div class="xato" id="xato"></div>
     ${ochiq
-      ? `<button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>`
+      ? `${NAVBAT ? `<div class="navbat-izoh">⏱ Taxminan ${NAVBAT.daqiqa} daqiqada tayyor bo'ladi${NAVBAT.oshxonada ? ` · oshxonada ${NAVBAT.oshxonada} ta buyurtma` : ""}</div>` : ""}<button class="yuborish" style="background: var(--asosiy)" onclick="buyurtmaBer(this)">Buyurtma berish · ${pul(h.umumiy)}</button>`
       : `<button class="yuborish" style="background: var(--kulrang)" disabled>🌙 Hozir yopiq · ${KAFE.ochilish} dan ochiladi</button>`}
   `;
 }
@@ -662,7 +720,8 @@ async function buyurtmaBer(tugma) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ savat, ...forma, joy: forma.usul === "yetkazish" ? forma.joy : null,
-                             chek: forma.tolov === "karta" ? forma.chek : null })
+                             chek: forma.tolov === "karta" ? forma.chek : null,
+                             tg: telegramIchida ? Telegram.WebApp.initData : null })
     });
     const natija = await j.json().catch(() => ({}));
     if (!j.ok || !natija.ok) throw new Error(natija.xato || "Server javob bermadi");
@@ -675,7 +734,7 @@ async function buyurtmaBer(tugma) {
     saqla();
     menyuniChiz();
     panelniYangila();
-    tayyorOynasi(natija.raqam, natija.token);
+    tayyorOynasi(natija.raqam, natija.token, natija.telegram);
   } catch (e) {
     korsat("Buyurtma yuborilmadi: " + e.message);
     tugma.disabled = false;
@@ -683,13 +742,18 @@ async function buyurtmaBer(tugma) {
   }
 }
 
-function tayyorOynasi(raqam, token) {
+function tgHavola(token) {
+  return KAFE.bot && token ? `<a class="tg-havola" href="https://t.me/${encodeURIComponent(KAFE.bot)}?start=${token}" target="_blank" rel="noopener">📲 Telegram'da xabar olish</a>` : "";
+}
+function tayyorOynasi(raqam, token, tgBogliq) {
   document.getElementById("oyna").innerHTML = `
     <div class="tayyor">
       <div class="belgi-katta">✅</div>
       <h2>Buyurtmangiz qabul qilindi!</h2>
       <div class="raqam">#${raqam}</div>
-      <p>Buyurtmangiz holatini shu yerda kuzatib borishingiz mumkin.<br>Rahmat!</p>
+      ${NAVBAT ? `<p>Taxminan <b>${NAVBAT.daqiqa} daqiqada</b> tayyor bo'ladi.</p>` : ""}
+      <p>${tgBogliq ? "Holat o'zgarganda sizga Telegram'da xabar keladi." : "Holat o'zgarganda Telegram'da xabar olishni xohlasangiz, tugmani bosing:"}</p>
+      ${tgBogliq ? "" : tgHavola(token)}<br>
       ${token ? `<button class="yuborish" style="background: var(--asosiy)" onclick="kuzatishniOch('${token}')">📍 Buyurtmani kuzatish</button>` : ""}
       <button class="ikkinchi-tugma" onclick="savatniYop()">Menyuga qaytish</button>
     </div>`;
@@ -766,6 +830,15 @@ async function kuzatYangila(token) {
     if (d.kuryer) html += `<div class="xarita" id="xarita"></div><div class="xarita-izoh">🛵 Kuryer joylashuvi ${d.kuryer.yangilandi < 60 ? "hozirgina" : Math.round(d.kuryer.yangilandi / 60) + " daqiqa oldin"} yangilandi</div>`;
     else if (d.holat === "yolda") html += `<div class="xarita-izoh">🛵 Kuryer yo'lga chiqdi. Uning joylashuvi tez orada xaritada ko'rinadi.</div>`;
   }
+  if (d.holat === "topshirildi") {
+    html += d.baho
+      ? `<div class="baho-blok">Bahoingiz: ${"⭐".repeat(d.baho)}<br>Rahmat! 🙏</div>`
+      : `<div class="baho-blok" id="baho-blok"><b>Buyurtma sizga yoqdimi?</b>
+          <div class="yulduzlar">${[1, 2, 3, 4, 5].map(n => `<button onclick="yulduzTanla(${n})" aria-label="${n} yulduz">⭐</button>`).join("")}</div>
+          <textarea id="baho-izoh" rows="2" maxlength="300" placeholder="Izoh (ixtiyoriy)"></textarea>
+          <div class="xato" id="baho-xato"></div>
+          <button class="yuborish" style="background: var(--asosiy)" onclick="bahoYubor('${token}', this)">Baho berish</button></div>`;
+  } else if (!d.telegram && d.holat !== "bekor") html += `<div style="text-align:center">${tgHavola(token)}</div>`;
   html += `<div class="kuzat-taomlar">${(d.taomlar || []).map(t => `${esc(t.nomi)} × ${t.soni}`).join("<br>")}<br><b>Jami: ${pul(d.jami)}</b> · ${d.tolov === "karta" ? "Karta" : "Naqd"}</div>`;
   html += `<button class="ikkinchi-tugma" onclick="savatniYop()">Menyuga qaytish</button>`;
 
@@ -778,6 +851,28 @@ async function kuzatYangila(token) {
   }
   if (d.kuryer) xaritaniChiz(d.kuryer, mening.joy);
   if (!yakun) kuzatTaymer = setTimeout(() => kuzatYangila(token), 15000);
+}
+
+let tanlanganYulduz = 0;
+function yulduzTanla(n) {
+  tanlanganYulduz = n;
+  const x = document.getElementById("baho-xato"); if (x) x.style.display = "none";
+  document.querySelectorAll(".yulduzlar button").forEach((b, i) => b.classList.toggle("tanlangan", i < n));
+  document.getElementById("baho-izoh").placeholder = n <= 3 ? "Nima yoqmadi? Yozib qoldiring, albatta ko'rib chiqamiz" : "Izoh (ixtiyoriy)";
+}
+async function bahoYubor(token, tugma) {
+  const xato = document.getElementById("baho-xato");
+  if (!tanlanganYulduz) { xato.innerText = "Avval yulduzchani tanlang"; xato.style.display = "block"; return; }
+  tugma.disabled = true;
+  try {
+    const j = await fetch("/.netlify/functions/baho", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ t: token, baho: tanlanganYulduz, izoh: document.getElementById("baho-izoh").value }) });
+    const d = await j.json().catch(() => ({}));
+    if (!j.ok && j.status !== 409) throw new Error(d.xato || "Xato");
+    document.getElementById("baho-blok").innerHTML = `Bahoingiz: ${"⭐".repeat(tanlanganYulduz)}<br>Rahmat! 🙏`;
+  } catch (e) {
+    xato.innerText = "Yuborib bo'lmadi: " + e.message; xato.style.display = "block"; tugma.disabled = false;
+  }
 }
 
 // Xarita (OpenStreetMap, Leaflet) faqat kerak bo'lganda yuklanadi

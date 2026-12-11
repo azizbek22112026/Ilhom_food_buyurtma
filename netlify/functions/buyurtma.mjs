@@ -2,7 +2,7 @@
 // Narxlar mijozdan emas, menyu.json dan hisoblanadi — hech kim narxni o'zgartira olmaydi.
 import { randomUUID } from "node:crypto";
 import { menyuniOl } from "../lib/menyu.mjs";
-import { telegram, tugmalar, HOLATLAR, pul, hozirgiVaqt, sanaKaliti, ochiqmi, ombor } from "../lib/telegram.mjs";
+import { telegram, tugmalar, HOLATLAR, pul, hozirgiVaqt, sanaKaliti, ochiqmi, ombor, tgFoydalanuvchi, faolYangila } from "../lib/telegram.mjs";
 
 const javob = (obyekt, status = 200) =>
   new Response(JSON.stringify(obyekt), { status, headers: { "Content-Type": "application/json" } });
@@ -152,15 +152,22 @@ export default async (req) => {
   // Hisobot uchun saqlab qo'yamiz (mijozning shaxsiy ma'lumotlarisiz)
   // Mijoz buyurtmani kuzatishi uchun maxfiy kalit (faqat shu mijozda bo'ladi)
   const token = randomUUID().replace(/-/g, "");
+  // Telegram ilovasi (Mini App) ichidan berilgan bo'lsa — holat haqida mijozga Telegram'da xabar yuboramiz
+  const tgMijoz = tgFoydalanuvchi(b.tg);
   try {
     await ombor().setJSON(`kun/${sana}/${raqam}`, {
       raqam, vaqt: hozirgiVaqt(), taomlar, summa, yetkazish, jami, usul, tolov, holat: "yangi", joyXabar, chekXabar,
-      token, xabar: natija.result?.message_id || null
+      token, xabar: natija.result?.message_id || null, mijozChat: tgMijoz ? tgMijoz.id : null
     });
     await ombor().setJSON(`kuzat/${token}`, { kalit: `kun/${sana}/${raqam}` });
+    await faolYangila(`kun/${sana}/${raqam}`, "yangi");
   } catch (e) {
     console.error("Saqlash xatosi:", e);
   }
 
-  return javob({ ok: true, raqam, token });
+  if (tgMijoz) {
+    await telegram("sendMessage", { chat_id: tgMijoz.id,
+      text: `🧾 #${raqam} buyurtmangiz qabul qilindi! Jami: ${pul(jami)}.\nHolati o'zgarganda shu yerda xabar beraman.` });
+  }
+  return javob({ ok: true, raqam, token, telegram: !!tgMijoz });
 };

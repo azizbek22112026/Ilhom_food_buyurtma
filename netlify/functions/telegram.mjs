@@ -4,11 +4,19 @@
 //  - kuryer buyurtmaga javob qilib jonli lokatsiya yuborsa, mijoz uni xaritada ko'radi
 //  - "/hisobot ..." buyrug'i istalgan davr uchun hisobot va Excel fayl yuboradi
 import { telegram, tugmalar, HOLATLAR, BEKOR_SABABLARI, hozirgiVaqt, sanaKaliti, ombor,
-         davrniTushun, davrniOl, hisobotMatni, hisobotCsv, faylYubor, HISOBOT_YORDAM } from "../lib/telegram.mjs";
+         davrniTushun, davrniOl, hisobotMatni, hisobotCsv, faylYubor, HISOBOT_YORDAM,
+         mijozgaXabar, bahoniSaqla, bahoTugmalari, faolYangila } from "../lib/telegram.mjs";
 
 const ok = () => new Response("ok");
 const html = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const YAKUNIY = new Set(["topshirildi", "bekor"]);
+let SAYT = "";   // sayt manzili (har bir so'rovda aniqlanadi) — mijozga "Kuzatish" havolasi uchun
+
+// Holat o'zgardi: mijozga xabar va jonli navbatni yangilash
+async function holatOzgardi(kalit, b, holat) {
+  await faolYangila(kalit, holat);
+  try { await mijozgaXabar(b, holat, SAYT); } catch (e) { console.error("Mijozga xabar:", e); }
+}
 
 /* ---------- Buyurtma yozuvini topish ---------- */
 function buyurtmaKaliti(xabar) {
@@ -48,6 +56,7 @@ async function yakunla({ chat_id, message_id, matn, kalit, holat, izoh, kim }) {
     if (izoh) b.izoh = izoh;
     b.yakunlandi = hozirgiVaqt();
     await yozuvniYoz(kalit, b);
+    await holatOzgardi(kalit, b, holat);
   }
   const ochdi = await telegram("deleteMessage", { chat_id, message_id });
   if (ochdi.ok) {
@@ -84,9 +93,56 @@ export default async (req) => {
   const CHAT = String(process.env.CHAT_ID);
   const msg = y.message;
 
-  /* ---------- Mijoz botga yozsa: "Buyurtma berish" tugmasi ---------- */
+  SAYT = new URL(req.url).origin;
+
+  /* ---------- Mijoz baho tugmasini bosdi (shaxsiy chatda) ---------- */
+  const cq = y.callback_query;
+  if (cq?.data?.startsWith("r:")) {
+    const [, token, n] = cq.data.split(":");
+    const baho = Math.min(5, Math.max(1, Number(n) || 0));
+    const iz = /^[a-f0-9]{32}$/.test(token) ? await ombor().get(`kuzat/${token}`, { type: "json" }).catch(() => null) : null;
+    const b = iz && await yozuvniOl(iz.kalit);
+    if (!b || String(b.mijozChat) !== String(cq.from?.id)) { await telegram("answerCallbackQuery", { callback_query_id: cq.id }); return ok(); }
+    if (b.baho) { await telegram("answerCallbackQuery", { callback_query_id: cq.id, text: "Siz allaqachon baho bergansiz, rahmat!" }); return ok(); }
+    await bahoniSaqla(iz.kalit, baho);
+    await telegram("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id,
+      text: `${cq.message.text?.split("\n")[0] || ""}\n\nBahoingiz: ${"⭐".repeat(baho)} — rahmat!` });
+    if (baho <= 3) {
+      await ombor().setJSON(`baho-izoh/${cq.message.chat.id}`, { kalit: iz.kalit, vaqt: Date.now() }).catch(() => {});
+      await telegram("sendMessage", { chat_id: cq.message.chat.id, text: "Nima yoqmadi? Bir-ikki so'z bilan yozib yuboring, albatta ko'rib chiqamiz 🙏" });
+    }
+    await telegram("answerCallbackQuery", { callback_query_id: cq.id, text: "Rahmat!" });
+    return ok();
+  }
+
+  /* ---------- Mijoz botga yozsa ---------- */
   if (msg && msg.chat?.type === "private") {
-    const sayt = new URL(req.url).origin;
+    const sayt = SAYT;
+    // Saytdagi "Telegram'da kuzatish" havolasi: /start KALIT
+    const start = (msg.text || "").match(/^\/start\s+([a-f0-9]{32})$/);
+    if (start) {
+      const iz = await ombor().get(`kuzat/${start[1]}`, { type: "json" }).catch(() => null);
+      const b = iz && await yozuvniOl(iz.kalit);
+      if (b) {
+        b.mijozChat = msg.chat.id;
+        await yozuvniYoz(iz.kalit, b);
+        await telegram("sendMessage", { chat_id: msg.chat.id,
+          text: `✅ #${b.raqam} buyurtmangiz kuzatilmoqda.\nHozirgi holat: ${HOLATLAR[b.holat] || b.holat}\n\nHolat o'zgarsa, shu yerda xabar beraman.`,
+          reply_markup: { inline_keyboard: [[{ text: "📍 Buyurtmani kuzatish", url: `${sayt}/?kuzat=${start[1]}` }]] } });
+        if (b.holat === "topshirildi" && !b.baho) await mijozgaXabar(b, "topshirildi", sayt);
+        return ok();
+      }
+    }
+    // Past bahodan keyin yozilgan izoh
+    if (msg.text && !msg.text.startsWith("/")) {
+      const kut = await ombor().get(`baho-izoh/${msg.chat.id}`, { type: "json" }).catch(() => null);
+      if (kut && Date.now() - kut.vaqt < 24 * 3600 * 1000) {
+        await bahoniSaqla(kut.kalit, null, msg.text.trim());
+        await ombor().delete(`baho-izoh/${msg.chat.id}`).catch(() => {});
+        await telegram("sendMessage", { chat_id: msg.chat.id, text: "Rahmat! Izohingiz oshxonaga yetkazildi. Keyingi safar albatta yaxshiroq qilamiz 🙏" });
+        return ok();
+      }
+    }
     const ism = msg.from?.first_name ? `, ${msg.from.first_name}` : "";
     await telegram("sendMessage", {
       chat_id: msg.chat.id,
@@ -125,9 +181,11 @@ export default async (req) => {
     const kim = msg.from?.first_name || "Kuryer";
     b.kuryer = { lat: msg.location.latitude, lon: msg.location.longitude, vaqt: Date.now(), ism: kim };
     b.kuryerXabar = msg.message_id;
+    const avval = b.holat;
     b.holat = "yolda";
     await yozuvniYoz(kalit, b);
     await ombor().setJSON(`kuryer-xabar/${msg.message_id}`, { kalit }).catch(() => {});
+    if (avval !== "yolda") await holatOzgardi(kalit, b, "yolda");
     await telegram("editMessageText", {
       chat_id: msg.chat.id, message_id: msg.reply_to_message.message_id,
       text: holatQatori(msg.reply_to_message.text || "", "yolda", kim), reply_markup: tugmalar()
@@ -166,7 +224,7 @@ export default async (req) => {
   }
 
   /* ---------- Buyurtma tugmalari ---------- */
-  const q = y.callback_query;
+  const q = cq;
   if (!q || !q.message || typeof q.data !== "string" || !/^[hts]:/.test(q.data)) return ok();
   if (String(q.message.chat.id) !== CHAT) return ok();
 
@@ -228,7 +286,11 @@ export default async (req) => {
   if (YAKUNIY.has(qiymat)) return ok();
   await telegram("editMessageText", { chat_id, message_id, text: holatQatori(matn, qiymat, kim), reply_markup: tugmalar() });
   const b = await yozuvniOl(kalit);
-  if (b && !YAKUNIY.has(b.holat)) { b.holat = qiymat; await yozuvniYoz(kalit, b); }
+  if (b && !YAKUNIY.has(b.holat) && b.holat !== qiymat) {
+    b.holat = qiymat;
+    await yozuvniYoz(kalit, b);
+    await holatOzgardi(kalit, b, qiymat);
+  }
   await javob(HOLATLAR[qiymat] + (qiymat === "yolda" ? " · Kuryer jonli lokatsiya yuborsin" : ""));
   return ok();
 };

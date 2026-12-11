@@ -20,6 +20,7 @@ export default async (req) => {
 
   return javob({
     ok: true, raqam: b.raqam, vaqt: b.vaqt, holat: b.holat, izoh: b.izoh || "",
-    usul: b.usul, tolov: b.tolov, jami: b.jami, taomlar: b.taomlar, kuryer
+    usul: b.usul, tolov: b.tolov, jami: b.jami, taomlar: b.taomlar, kuryer,
+    baho: b.baho || null, telegram: !!b.mijozChat
   });
 };
