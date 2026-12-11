@@ -8,33 +8,43 @@
       "manzil": "Sirdaryo, Sayxunobod",
       "ochilish": "10:00",
       "yopilish": "23:00",
-      "yetkazishNarxi": 10000,
-      "bepulYetkazishDan": 150000
+      "yetkazishNarxi": 0
   },
   "menyu": [
     { "kategoriya": "Lavash", "taomlar": [
-      {"id": 1, "nomi": "Lavash klassik", "tavsif": "Mol go'shti, pomidor, bodring, sous", "narx": 32000, "rasm": "rasmlar/klassicheskiy_lavash.jfif"},
-      {"id": 2, "nomi": "Lavash pishloqli", "tavsif": "Mol go'shti, pishloq, maxsus sous", "narx": 36000, "rasm": "🌯"},
-      {"id": 3, "nomi": "Tovuqli lavash", "tavsif": "Tovuq go'shti, karam, sarimsoqli sous", "narx": 28000, "rasm": "🌯"},
-      {"id": 4, "nomi": "Mini lavash", "tavsif": "Kichik porsiya, bolalar uchun", "narx": 22000, "rasm": "🌯"}
+      {"id": 1, "nomi": "Lavash Mol goshtli", "tavsif": "Mol goshtli", "narx": 32000, "rasm": "rasmlar/klassicheskiy_lavash.jfif"},
+      {"id": 2, "nomi": "Lavash Mol goshtli Katta ", "tavsif": "Mol goshtli Katta", "narx": 36000, "rasm": "rasmlar/LavashMolGo'shtliKatta.jfif"},
+      {"id": 3, "nomi": "Tovuqli lavash", "tavsif": "Tovuqli lavash", "narx": 28000, "rasm": "rasmlar/Tovuqli_lavash.jfif"},
+      {"id": 4, "nomi": "Tovuqli lavash Katta", "tavsif": "Tovuqli lavash Katta", "narx": 22000, "rasm": "rasmlar/Tovuqli_lavash_Katta.jfif"}
     ]},
-    { "kategoriya": "Shaurma va burger", "taomlar": [
-      {"id": 5, "nomi": "Shaurma", "tavsif": "Non ichida go'sht va sabzavotlar", "narx": 30000, "rasm": "🥙"},
-      {"id": 6, "nomi": "Gamburger", "tavsif": "Mol go'shti kotleti, salat, sous", "narx": 29000, "rasm": "🍔"},
-      {"id": 7, "nomi": "Chizburger", "tavsif": "Kotlet, ikki qavat pishloq", "narx": 33000, "rasm": "🍔"}
+    { "kategoriya": "Burger", "taomlar": [
+      {"id": 9, "nomi": "Burger Tovuq", "tavsif": "Burger Tovuq", "narx": 30000, "rasm": "rasmlar/Burger_tovuq.jfif"},
+      {"id": 10, "nomi": "Burger Tovuq", "tavsif": "Burger Tovuq", "narx": 29000, "rasm": "rasmlar/Burger_tovuq.jfif"},
+      {"id": 11, "nomi": "Burger Mol", "tavsif": "Burger Mol", "narx": 33000, "rasm": "rasmlar/Burger_mol.jfif"},
+      {"id": 12, "nomi": "Burger Mol", "tavsif": "Burger Mol", "narx": 33000, "rasm": "rasmlar/Burger_mol.jfif"}
     ]},
     { "kategoriya": "Hot-dog", "taomlar": [
-      {"id": 8, "nomi": "Hot-dog klassik", "tavsif": "Sosiska, ketchup, xantal", "narx": 15000, "rasm": "🌭"},
-      {"id": 9, "nomi": "Hot-dog kanadskiy", "tavsif": "Ikki sosiska, pishloq, piyoz", "narx": 22000, "rasm": "🌭"}
+      {"id": 5, "nomi": "Hot-dog", "tavsif": "Hot-dog", "narx": 15000, "rasm": "rasmlar/Hot_dog.jfif"},
+      {"id": 6, "nomi": "Hot-dog", "tavsif": "Hot-dog", "narx": 15000, "rasm": "rasmlar/Hot_dog.jfif"},
+      {"id": 7, "nomi": "Hot-dog", "tavsif": "Hot-dog", "narx": 15000, "rasm": "rasmlar/Hot_dog.jfif"},
+      {"id": 8, "nomi": "Hot-dog Pita", "tavsif": "Hot-dog Pita", "narx": 22000, "rasm": "rasmlar/Hot_dog.jfif"}
     ]},
-    { "kategoriya": "Qo'shimchalar", "taomlar": [
-      {"id": 10, "nomi": "Kartoshka fri", "tavsif": "O'rtacha porsiya", "narx": 14000, "rasm": "🍟"},
-      {"id": 11, "nomi": "Qo'shimcha sous", "tavsif": "Pishloqli yoki sarimsoqli", "narx": 3000, "rasm": "🥫"}
+    { "kategoriya": "PIZZA", "taomlar": [
+      {"id": 13, "nomi": "Pizza Kalbasali", "tavsif": "Pizza Kalbasali", "narx": 15000, "rasm": "rasmlar/Pizza_kalbasali.jfif"},
+      {"id": 14, "nomi": "Pizza Ideal", "tavsif": "Pizza Ideal", "narx": 15000, "rasm": "rasmlar/Pizza_Ideal.jfif"},
+      {"id": 15, "nomi": "Pizza Indeykali", "tavsif": "Pizza Indeykali", "narx": 15000, "rasm": "rasmlar/Pizza_indeykali.jfif"},
+      {"id": 16, "nomi": "Pizza tovuqli", "tavsif": "Pizza tovuqli", "narx": 15000, "rasm": "rasmlar/Pizza_tovuqli.jfif"},
+      {"id": 17, "nomi": "Pizza Mol go'shtli", "tavsif": "Pizza Mol go'shtli", "narx": 15000, "rasm": "rasmlar/Pizza_mol_go'shtli.jfif"},
+      {"id": 18, "nomi": "Pizza Qazili", "tavsif": "Pizza Qazili", "narx": 15000, "rasm": "rasmlar/Pizza_qazili.jfif"},
+      {"id": 19, "nomi": "Pizza 4 xil sirli", "tavsif": "Pizza 4 xil sirli", "narx": 15000, "rasm": "rasmlar/Pizza_4_xil_sirli.jfif"},
+      {"id": 20, "nomi": "Pizza Pamidorli", "tavsif": "Pizza Pamidorli", "narx": 15000, "rasm": "rasmlar/Pizza_pomidorli.jfif"},
+      {"id": 21, "nomi": "Pizza qoziqorinli", "tavsif": "Pizza qoziqorinli", "narx": 22000, "rasm": "rasmlar/Pizza_qo'ziqorinli.jfif"}
     ]},
     { "kategoriya": "Ichimliklar", "taomlar": [
-      {"id": 12, "nomi": "Coca-Cola 0.5 L", "tavsif": "Sovuq", "narx": 9000, "rasm": "🥤"},
-      {"id": 13, "nomi": "Ayron", "tavsif": "0.5 L", "narx": 7000, "rasm": "🥛"},
-      {"id": 14, "nomi": "Choy", "tavsif": "Qora yoki ko'k, choynakda", "narx": 5000, "rasm": "🍵"}
+      {"id": 22, "nomi": "Fanta 1L", "tavsif": "Sovuq", "narx": 9000, "rasm": "rasmlar/Fanta.jfif"},
+      {"id": 23, "nomi": "Coca-Cola 1L", "tavsif": "Sovuq", "narx": 9000, "rasm": "rasmlar/Coca_Cola.jfif"},
+      {"id": 24, "nomi": "Pepsi 1L", "tavsif": "1 L", "narx": 7000, "rasm": "rasmlar/Pepsi.jfif"},
+      {"id": 25, "nomi": "Coffee", "tavsif": "Coffee", "narx": 5000, "rasm": "rasmlar/coffee.jfif"}
     ]}
   ]
 }
