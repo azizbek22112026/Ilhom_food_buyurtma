@@ -2,7 +2,8 @@
 // Narxlar mijozdan emas, menyu.json dan hisoblanadi — hech kim narxni o'zgartira olmaydi.
 import { randomUUID } from "node:crypto";
 import { menyuniOl } from "../lib/menyu.mjs";
-import { telegram, tugmalar, HOLATLAR, pul, hozirgiVaqt, sanaKaliti, ochiqmi, ombor, tgFoydalanuvchi, faolYangila } from "../lib/telegram.mjs";
+import { kafeTop, kafeBilan, joriyToken, joriyChat, joriyKafe } from "../lib/kafelar.mjs";
+import { telegram, tugmalar, HOLATLAR, pul, hozirgiVaqt, sanaKaliti, ochiqmi, ombor, umumiyOmbor, tgFoydalanuvchi, faolYangila } from "../lib/telegram.mjs";
 
 const javob = (obyekt, status = 200) =>
   new Response(JSON.stringify(obyekt), { status, headers: { "Content-Type": "application/json" } });
@@ -17,7 +18,7 @@ async function chekYubor(chek, chatId, izoh, javobId) {
   if (javobId) fd.append("reply_parameters", JSON.stringify({ message_id: javobId }));
   fd.append("photo", new Blob([chek.baytlar], { type: chek.tur }), "chek." + chek.tur.split("/")[1]);
   try {
-    const j = await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendPhoto`, { method: "POST", body: fd });
+    const j = await fetch(`https://api.telegram.org/bot${joriyToken()}/sendPhoto`, { method: "POST", body: fd });
     return await j.json();
   } catch (e) {
     return { ok: false, description: String(e) };
@@ -40,9 +41,15 @@ async function keyingiRaqam(sana) {
 
 export default async (req) => {
   if (req.method !== "POST") return xato("Faqat POST so'rov qabul qilinadi", 405);
+  const kafe = await kafeTop(new URL(req.url).searchParams.get("k") || "");
+  if (!kafe) return xato("Kafe topilmadi", 404);
+  if (kafe.toxtatilgan) return xato("Bu kafe hozir onlayn buyurtma qabul qilmayapti", 403);
+  return kafeBilan(kafe, () => qabulQil(req));
+};
 
-  const { BOT_TOKEN, CHAT_ID } = process.env;
-  if (!BOT_TOKEN || !CHAT_ID) return xato("Bot hali sozlanmagan (BOT_TOKEN yoki CHAT_ID yo'q)", 500);
+async function qabulQil(req) {
+  const BOT_TOKEN = joriyToken(), CHAT_ID = joriyChat();
+  if (!BOT_TOKEN || !CHAT_ID) return xato("Bot hali sozlanmagan (bot tokeni yoki guruh ID yo'q)", 500);
 
   const data = await menyuniOl();
   const k = data.kafe;
@@ -166,8 +173,10 @@ export default async (req) => {
   }
 
   if (tgMijoz) {
+    // Umumiy botda mijoz keyin botga yozsa, qaysi kafe ekanini bilish uchun
+    await umumiyOmbor().setJSON(`mijoz-kafe/${joriyToken().split(":")[0]}/${tgMijoz.id}`, { kod: joriyKafe()?.kod, vaqt: Date.now() }).catch(() => {});
     await telegram("sendMessage", { chat_id: tgMijoz.id,
       text: `🧾 #${raqam} buyurtmangiz qabul qilindi! Jami: ${pul(jami)}.\nHolati o'zgarganda shu yerda xabar beraman.` });
   }
   return javob({ ok: true, raqam, token, telegram: !!tgMijoz });
-};
+}

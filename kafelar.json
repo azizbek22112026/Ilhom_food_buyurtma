@@ -1,0 +1,23 @@
+{
+  "_izoh": "Kafelar ro'yxati. Birinchi kafe — asosiy (sayt bosh sahifasi). Ustunlar ma'nosi: netlify/lib/kafelar.mjs boshida. Netlify'da KAFELAR_JADVAL berilsa, bu fayl o'rniga Google jadval ishlatiladi.",
+  "kafelar": [
+    {
+      "kod": "ilhom-food",
+      "nomi": "Ilhom Food",
+      "bot": "ILHOM",
+      "chat_id": "",
+      "menyu": "",
+      "sozlamalar": "",
+      "holat": "faol"
+    },
+    {
+      "kod": "demo-lavash",
+      "nomi": "Demo Lavash",
+      "bot": "DEMO",
+      "chat_id": "-5550170439",
+      "menyu": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQCxATdixSI0WgfQje9to1sH81lN08qjytKNrOlHu_T57ujbHS84bZnBBaXWBN8LvoKikT4TyYE-Z8u/pub?gid=1356349618&single=true&output=csv",
+      "sozlamalar": "",
+      "holat": "faol"
+    }
+  ]
+}

@@ -5,14 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1c1410">
 <title>Buyurtma</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="ikonkalar/favicon.png">
 <link rel="apple-touch-icon" href="ikonkalar/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ilhom Food">
+<meta name="apple-mobile-web-app-title" content="Buyurtma" id="ios-nom">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<base href="/">
+<script>
+/* Qaysi kafe: manzildan (/demo-lavash), ?k=... dan yoki Telegram'dagi startapp parametridan.
+   Bo'sh bo'lsa — asosiy kafe. */
+const KOD = (() => {
+  const togri = x => typeof x === "string" && /^[a-z0-9-]{2,20}$/.test(x.toLowerCase()) ? x.toLowerCase() : "";
+  const q = togri(new URLSearchParams(location.search).get("k"));
+  if (q) return q;
+  const yol = togri(decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "").split("/")[0]);
+  if (yol && yol !== "index") return yol;
+  try { return togri(Telegram.WebApp.initDataUnsafe.start_param || ""); } catch (e) { return ""; }
+})();
+const api = (nom, qoshimcha = "") => `/.netlify/functions/${nom}?k=${encodeURIComponent(KOD)}${qoshimcha}`;
+const xotira = nom => KOD ? `${nom}:${KOD}` : nom;      // savat va buyurtmalar har bir kafe uchun alohida
+document.write(`<link rel="manifest" href="${api("manifest")}">`);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -335,7 +350,7 @@ function ishVaqtiniTekshir() {
       ? `🛵 ${pul(KAFE.bepulYetkazishDan)} dan bepul yetkazish`
       : `🛵 Yetkazish ${pul(KAFE.yetkazishNarxi)}`;
   document.getElementById("chiplar").innerHTML = `
-    <span class="chip"><i class="nuqta ${ochiq ? "" : "yopiq"}"></i>${ochiq ? "Ochiq" : "Yopiq"} · ${KAFE.ochilish} – ${KAFE.yopilish}</span>
+    <span class="chip"><i class="nuqta ${ochiq ? "" : "yopiq"}"></i>${ochiq ? "Ochiq" : "Yopiq"} · ${KAFE.ochilish && KAFE.yopilish && KAFE.ochilish !== KAFE.yopilish ? KAFE.ochilish + " – " + KAFE.yopilish : "24 soat"}</span>
     ${KAFE.xarita
       ? `<a class="chip" href="${esc(KAFE.xarita)}" target="_blank" rel="noopener">📍 ${KAFE.manzil} ↗</a>`
       : `<span class="chip">📍 ${KAFE.manzil}</span>`}
@@ -349,7 +364,7 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replac
 
 function saqla() {
   try {
-    localStorage.setItem("savat", JSON.stringify(savat));
+    localStorage.setItem(xotira("savat"), JSON.stringify(savat));
     localStorage.setItem("mijoz", JSON.stringify({ ism: forma.ism, telefon: forma.telefon, manzil: forma.manzil }));
   } catch (e) {}
 }
@@ -360,12 +375,22 @@ async function boshla() {
     // Menyu Google Sheets jadvalidan (server orqali) olinadi; ishlamasa — menyu.json zaxirasi
     let d;
     try {
-      const j = await fetch("/.netlify/functions/menyu", { cache: "no-store" });
-      if (!j.ok) throw new Error(j.status);
-      d = await j.json();
+      const j = await fetch(api("menyu"), { cache: "no-store" });
+      if (j.status === 404) { d = { topilmadi: true }; }
+      else {
+        if (!j.ok) throw new Error(j.status);
+        d = await j.json();
+      }
     } catch (e) {
+      if (KOD) throw e;                       // zaxira menyu faqat asosiy kafe uchun
       const j = await fetch("menyu.json", { cache: "no-store" });
       d = await j.json();
+    }
+    if (d.topilmadi || d.toxtatilgan) {
+      document.getElementById("menyu").innerHTML = `<p class="bosh-xato">${d.topilmadi
+        ? "Bunday kafe topilmadi.<br>Havolani tekshirib, qaytadan oching."
+        : `${esc(d.kafe?.nomi || "Kafe")} hozircha onlayn buyurtma qabul qilmayapti.`}</p>`;
+      return;
     }
     KAFE = d.kafe;
     MENYU = d.menyu;
@@ -377,11 +402,12 @@ async function boshla() {
   }
 
   barchaTaomlar = MENYU.flatMap(k => k.taomlar);
-  try { savat = JSON.parse(localStorage.getItem("savat")) || {}; } catch (e) { savat = {}; }
+  try { savat = JSON.parse(localStorage.getItem(xotira("savat"))) || {}; } catch (e) { savat = {}; }
   try { Object.assign(forma, JSON.parse(localStorage.getItem("mijoz")) || {}); } catch (e) {}
   for (const id in savat) if (!taomTop(id)) delete savat[id];
 
   document.title = KAFE.nomi + " — Buyurtma";
+  document.getElementById("ios-nom").content = KAFE.nomi;
   document.getElementById("kafe-nomi").innerText = KAFE.nomi;
   // Logo: Sozlamalar varag'idagi "logo" havolasi, bo'lmasa nomning birinchi harfi
   const logo = document.getElementById("logo");
@@ -716,7 +742,7 @@ async function buyurtmaBer(tugma) {
   tugma.innerText = "Yuborilmoqda...";
 
   try {
-    const j = await fetch("/.netlify/functions/buyurtma", {
+    const j = await fetch(api("buyurtma"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ savat, ...forma, joy: forma.usul === "yetkazish" ? forma.joy : null,
@@ -743,7 +769,7 @@ async function buyurtmaBer(tugma) {
 }
 
 function tgHavola(token) {
-  return KAFE.bot && token ? `<a class="tg-havola" href="https://t.me/${encodeURIComponent(KAFE.bot)}?start=${token}" target="_blank" rel="noopener">📲 Telegram'da xabar olish</a>` : "";
+  return KAFE.bot && token ? `<a class="tg-havola" href="https://t.me/${encodeURIComponent(KAFE.bot)}?start=${KAFE.kod ? KAFE.kod + "_" : ""}${token}" target="_blank" rel="noopener">📲 Telegram'da xabar olish</a>` : "";
 }
 function tayyorOynasi(raqam, token, tgBogliq) {
   document.getElementById("oyna").innerHTML = `
@@ -760,7 +786,7 @@ function tayyorOynasi(raqam, token, tgBogliq) {
 }
 
 /* ---------- Buyurtmani kuzatish ---------- */
-const KUZAT_KALITI = "buyurtmalarim";
+const KUZAT_KALITI = xotira("buyurtmalarim");
 function buyurtmalarim() { try { return JSON.parse(localStorage.getItem(KUZAT_KALITI)) || []; } catch (e) { return []; } }
 function buyurtmalarniSaqla(r) { try { localStorage.setItem(KUZAT_KALITI, JSON.stringify(r.slice(-10))); } catch (e) {} }
 function buyurtmaniEslab(raqam, token, joy) {
@@ -799,7 +825,7 @@ const BOSQICHLAR = [
 async function kuzatYangila(token) {
   let d;
   try {
-    const j = await fetch("/.netlify/functions/holat?t=" + token, { cache: "no-store" });
+    const j = await fetch(api("holat", "&t=" + token), { cache: "no-store" });
     d = await j.json();
     if (!d.ok) throw new Error(d.xato || "Xato");
   } catch (e) {
@@ -865,7 +891,7 @@ async function bahoYubor(token, tugma) {
   if (!tanlanganYulduz) { xato.innerText = "Avval yulduzchani tanlang"; xato.style.display = "block"; return; }
   tugma.disabled = true;
   try {
-    const j = await fetch("/.netlify/functions/baho", { method: "POST", headers: { "Content-Type": "application/json" },
+    const j = await fetch(api("baho"), { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ t: token, baho: tanlanganYulduz, izoh: document.getElementById("baho-izoh").value }) });
     const d = await j.json().catch(() => ({}));
     if (!j.ok && j.status !== 409) throw new Error(d.xato || "Xato");

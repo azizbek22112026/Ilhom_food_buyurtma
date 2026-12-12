@@ -1,32 +1,14 @@
-// Menyu va kafe sozlamalarini Google Sheets jadvalidan o'qiydi.
+// Joriy kafening menyusi va sozlamalarini uning Google Sheets jadvalidan o'qiydi.
 // Jadval ishlamasa (havola yo'q, internet xatosi, jadval buzilgan) — menyu.json dagi zaxira ishlatiladi.
 // Shu sababli jadvaldagi o'zgarish uchun deploy kerak emas.
 import zaxira from "../../menyu.json";
+import { csvOqi } from "./csv.mjs";
+import { joriyKafe } from "./kafelar.mjs";
 
-const KESH_MS = 60 * 1000;          // jadvalni ko'pi bilan daqiqada bir marta o'qiymiz
-let kesh = null, keshVaqti = 0;
+const KESH_MS = 60 * 1000;          // har bir kafe jadvali ko'pi bilan daqiqada bir marta o'qiladi
+const keshlar = new Map();          // kafe kodi → { natija, vaqt }
 
-/* ---------- CSV o'qish (qo'shtirnoq, vergul va qator ichidagi yangi qator bilan) ---------- */
-export function csvOqi(matn) {
-  const qatorlar = [];
-  let qator = [], katak = "", qoshtirnoqda = false;
-  matn = matn.replace(/^﻿/, "");
-  for (let i = 0; i < matn.length; i++) {
-    const b = matn[i];
-    if (qoshtirnoqda) {
-      if (b === '"') {
-        if (matn[i + 1] === '"') { katak += '"'; i++; } else qoshtirnoqda = false;
-      } else katak += b;
-    } else if (b === '"') qoshtirnoqda = true;
-    else if (b === ",") { qator.push(katak); katak = ""; }
-    else if (b === "\n" || b === "\r") {
-      if (b === "\r" && matn[i + 1] === "\n") i++;
-      qator.push(katak); qatorlar.push(qator); qator = []; katak = "";
-    } else katak += b;
-  }
-  if (katak !== "" || qator.length) { qator.push(katak); qatorlar.push(qator); }
-  return qatorlar.filter(q => q.some(k => k.trim() !== ""));
-}
+export { csvOqi };
 
 const sarlavha = s => s.trim().toLowerCase().replace(/[‘’ʻʼ`']/g, "").replace(/\s+/g, "");
 // "32 000", "32,000", "32000.00" — hammasi 32000
@@ -77,7 +59,7 @@ export function sozlamaQur(qatorlar, asos) {
   const nomlar = { nomi: "nomi", shior: "shior", manzil: "manzil", xarita: "xarita", ochilish: "ochilish",
                    yopilish: "yopilish", yetkazishnarxi: "yetkazishNarxi", bepulyetkazishdan: "bepulYetkazishDan",
                    karta: "karta", kartaegasi: "kartaEgasi", logo: "logo", fon: "fon",
-                   joylashuv: "joylashuv", tayyorlashdaqiqa: "tayyorlashDaqiqa" };
+                   joylashuv: "joylashuv", tayyorlashdaqiqa: "tayyorlashDaqiqa", ikon: "ikon" };
   for (const q of qatorlar) {
     const kalit = sarlavha(String(q[0] ?? ""));
     const qiymat = String(q[1] ?? "").trim();
@@ -87,7 +69,7 @@ export function sozlamaQur(qatorlar, asos) {
   }
   for (const v of ["ochilish", "yopilish"]) {
     const m = String(kafe[v] || "").match(/^(\d{1,2})[:.](\d{2})/);
-    kafe[v] = m ? `${m[1].padStart(2, "0")}:${m[2]}` : zaxira.kafe[v];
+    kafe[v] = m ? `${m[1].padStart(2, "0")}:${m[2]}` : (asos[v] || "");
   }
   return kafe;
 }
@@ -107,22 +89,28 @@ async function csvYukla(url) {
 }
 
 export async function menyuniOl() {
-  if (kesh && Date.now() - keshVaqti < KESH_MS) return kesh;
-  const manba = zaxira.manba || {};
-  let natija = { kafe: zaxira.kafe, menyu: zaxira.menyu, manba: "zaxira" };
+  const kafe = joriyKafe() || { kod: "asosiy", asosiy: true, menyu: zaxira.manba?.menyu, sozlamalar: zaxira.manba?.sozlamalar };
+  const k = keshlar.get(kafe.kod);
+  if (k && Date.now() - k.vaqt < KESH_MS) return k.natija;
 
-  if (manba.menyu) {
+  // Asosiy kafe menyu.json zaxirasidan foydalanadi; boshqa kafelar uchun boshlang'ich sozlama — faqat nomi
+  // (ish vaqti bo'sh = 24 soat ochiq, toki o'z "Sozlamalar" varag'ida yozilmaguncha)
+  const asos = kafe.asosiy ? { ...zaxira.kafe } : { nomi: kafe.nomi, yetkazishNarxi: 0, ochilish: "", yopilish: "" };
+  let natija = { kafe: asos, menyu: kafe.asosiy ? zaxira.menyu : [], manba: "zaxira" };
+
+  if (kafe.menyu) {
     try {
       const [mq, sq] = await Promise.all([
-        csvYukla(manba.menyu),
-        manba.sozlamalar ? csvYukla(manba.sozlamalar).catch(e => { console.error("Sozlamalar:", e.message); return []; }) : []
+        csvYukla(kafe.menyu),
+        kafe.sozlamalar ? csvYukla(kafe.sozlamalar).catch(e => { console.error(kafe.kod, "sozlamalar:", e.message); return []; }) : []
       ]);
-      natija = { kafe: sozlamaQur(sq, zaxira.kafe), menyu: menyuQur(mq), manba: "jadval" };
+      natija = { kafe: sozlamaQur(sq, asos), menyu: menyuQur(mq), manba: "jadval" };
     } catch (e) {
-      console.error("Jadvalni o'qib bo'lmadi, zaxira ishlatiladi:", e.message);
-      if (kesh && kesh.manba === "jadval") return kesh;   // oxirgi yaxshi nusxa zaxiradan afzal
+      console.error(kafe.kod, "jadvalini o'qib bo'lmadi, zaxira ishlatiladi:", e.message);
+      if (k && k.natija.manba === "jadval") return k.natija;   // oxirgi yaxshi nusxa zaxiradan afzal
     }
   }
-  kesh = natija; keshVaqti = Date.now();
+  natija.kafe = { ...natija.kafe, kod: kafe.kod };
+  keshlar.set(kafe.kod, { natija, vaqt: Date.now() });
   return natija;
 }

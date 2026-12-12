@@ -4,3 +4,15 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Har bir kafe o'z manzilida ochiladi: /ilhom-food, /demo-lavash ...
+# (mavjud fayllar — rasmlar, sw.js va h.k. — bu qoidaga tushmaydi)
+[[redirects]]
+  from = "/:kafe"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/:kafe/"
+  to = "/index.html"
+  status = 200

@@ -1,10 +1,11 @@
 // Barcha funksiyalar ishlatadigan umumiy yordamchilar
 import { getStore } from "@netlify/blobs";
 import { createHmac } from "node:crypto";
+import { joriyToken, joriyChat, joriyKafe } from "./kafelar.mjs";
 
 export async function telegram(metod, parametrlar) {
   try {
-    const javob = await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/${metod}`, {
+    const javob = await fetch(`https://api.telegram.org/bot${joriyToken()}/${metod}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(parametrlar)
@@ -68,7 +69,12 @@ export function ochiqmi(kafe, sana = new Date()) {
 }
 
 /* ---------- Buyurtmalar ombori ---------- */
-export const ombor = () => getStore("buyurtmalar");
+// Har bir kafening o'z ombori bor — buyurtmalar va hisobotlar aralashmaydi
+export const ombor = () => getStore(joriyKafe()?.ombor || "buyurtmalar");
+// Kafelar uchun umumiy ombor (umumiy botda mijoz qaysi kafega yozayotganini eslab qolish uchun)
+export const umumiyOmbor = () => getStore("umumiy");
+// Mijoz uchun kafe sahifasi manzili
+export const kafeSahifasi = sayt => `${sayt}/${joriyKafe()?.kod || ""}`;
 
 /* ---------- Sanalar ---------- */
 const KUN_MS = 86400000;
@@ -200,7 +206,7 @@ export async function faylYubor(chatId, nom, matn, izoh) {
   if (izoh) fd.append("caption", izoh);
   fd.append("document", new Blob([matn], { type: "text/csv" }), nom);
   try {
-    const j = await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendDocument`, { method: "POST", body: fd });
+    const j = await fetch(`https://api.telegram.org/bot${joriyToken()}/sendDocument`, { method: "POST", body: fd });
     return await j.json();
   } catch (e) { return { ok: false, description: String(e) }; }
 }
@@ -266,12 +272,14 @@ export async function kunlikHisobot(sana) {
 
 
 /* ---------- Bot nomi (sayt "Telegram'da kuzatish" havolasi uchun) ---------- */
-let botNomiKesh = null;
+const botNomlari = new Map();   // token → bot username
 export async function botNomi() {
-  if (botNomiKesh) return botNomiKesh;
+  const t = joriyToken();
+  if (!t) return null;
+  if (botNomlari.has(t)) return botNomlari.get(t);
   const r = await telegram("getMe", {});
-  if (r.ok) botNomiKesh = r.result.username;
-  return botNomiKesh;
+  if (r.ok) botNomlari.set(t, r.result.username);
+  return r.ok ? r.result.username : null;
 }
 
 /* ---------- Telegram Mini App foydalanuvchisini tekshirish ----------
@@ -284,7 +292,7 @@ export function tgFoydalanuvchi(initData) {
     if (!hash) return null;
     p.delete("hash");
     const qator = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
-    const kalit = createHmac("sha256", "WebAppData").update(process.env.BOT_TOKEN || "").digest();
+    const kalit = createHmac("sha256", "WebAppData").update(joriyToken()).digest();
     if (createHmac("sha256", kalit).update(qator).digest("hex") !== hash) return null;
     if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > 86400) return null;
     const u = JSON.parse(p.get("user") || "null");
@@ -294,12 +302,12 @@ export function tgFoydalanuvchi(initData) {
 
 /* ---------- Mijozga holat haqida Telegram xabar ---------- */
 export function bahoTugmalari(token) {
-  return { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n} ⭐`, callback_data: `r:${token}:${n}` }))] };
+  return { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n} ⭐`, callback_data: `r:${joriyKafe()?.kod || ""}:${token}:${n}` }))] };
 }
 export async function mijozgaXabar(b, holat, sayt) {
   if (!b || !b.mijozChat) return;
   const r = `#${b.raqam}`;
-  const kuzat = sayt && b.token ? { inline_keyboard: [[{ text: "📍 Buyurtmani kuzatish", url: `${sayt}/?kuzat=${b.token}` }]] } : undefined;
+  const kuzat = sayt && b.token ? { inline_keyboard: [[{ text: "📍 Buyurtmani kuzatish", url: `${kafeSahifasi(sayt)}?kuzat=${b.token}` }]] } : undefined;
   const matnlar = {
     qabul: `✅ ${r} buyurtmangiz qabul qilindi va tayyorlanmoqda.`,
     tayyor: b.usul === "yetkazish" ? `🍳 ${r} buyurtmangiz tayyor! Kuryer tez orada yo'lga chiqadi.` : `🍳 ${r} buyurtmangiz tayyor, olib ketishingiz mumkin.`,
@@ -323,7 +331,7 @@ export async function bahoniSaqla(kalit, baho, izoh) {
   // Past baho (3 va undan kam) va unga yozilgan izoh guruhga darhol yuboriladi
   if (b.baho && b.baho <= 3) {
     const sarlavha = baho ? `${"⭐".repeat(b.baho)} #${b.raqam} buyurtmaga past baho: ${b.baho}/5` : `💬 #${b.raqam} (baho ${b.baho}/5) mijoz izohi`;
-    await telegram("sendMessage", { chat_id: process.env.CHAT_ID,
+    await telegram("sendMessage", { chat_id: joriyChat(),
       text: sarlavha + (b.bahoIzoh ? `\n«${b.bahoIzoh}»` : "") + (baho ? `\n${b.taomlar.map(t => `${t.nomi} × ${t.soni}`).join(", ")}` : "") });
   }
   return b;

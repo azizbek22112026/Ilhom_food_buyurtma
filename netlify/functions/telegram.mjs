@@ -5,7 +5,8 @@
 //  - "/hisobot ..." buyrug'i istalgan davr uchun hisobot va Excel fayl yuboradi
 import { telegram, tugmalar, HOLATLAR, BEKOR_SABABLARI, hozirgiVaqt, sanaKaliti, ombor,
          davrniTushun, davrniOl, hisobotMatni, hisobotCsv, faylYubor, HISOBOT_YORDAM,
-         mijozgaXabar, bahoniSaqla, bahoTugmalari, faolYangila } from "../lib/telegram.mjs";
+         mijozgaXabar, bahoniSaqla, bahoTugmalari, faolYangila, umumiyOmbor, kafeSahifasi } from "../lib/telegram.mjs";
+import { kafeTop, kafeBilan, kafeTokeni, umumiyBotKafesi, joriyChat, joriyToken, joriyKafe, KOD_SHAKLI } from "../lib/kafelar.mjs";
 
 const ok = () => new Response("ok");
 const html = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -82,6 +83,38 @@ const sababTugmalari = () => ({ inline_keyboard: [
   [{ text: "✍️ Boshqa sabab yozish", callback_data: "s:boshqa" }, { text: "↩ Ortga", callback_data: "h:ortga" }]
 ] });
 
+/* ---------- Bot va mijoz bog'lanishini eslab qolish (umumiy botda mijoz bir nechta kafega yozishi mumkin) ---------- */
+const mijozKaliti = (tur, chatId, token = joriyToken()) => `${tur}/${token.split(":")[0]}/${chatId}`;
+const kafeniEsla = chatId => umumiyOmbor().setJSON(mijozKaliti("mijoz-kafe", chatId), { kod: joriyKafe()?.kod, vaqt: Date.now() }).catch(() => {});
+
+// Umumiy botga kelgan xabar qaysi kafeniki ekanini aniqlash
+async function umumiyKafeniAniqla(y) {
+  const token = process.env.BOT_TOKEN || "";
+  const cq = y.callback_query;
+  if (cq?.data?.startsWith("r:")) {
+    const q = cq.data.split(":");
+    return kafeTop(q.length === 4 ? q[1] : "");             // eski tugmalar (kodsiz) — asosiy kafe
+  }
+  const m = y.message || y.edited_message || cq?.message;
+  if (!m?.chat) return null;
+  if (m.chat.type !== "private") return umumiyBotKafesi(m.chat.id);
+
+  const start = (m.text || "").match(/^\/start\s+(\S+)/);
+  if (start) {
+    const p = start[1];
+    const kt = p.match(/^([a-z0-9-]{2,20})_[a-f0-9]{32}$/);
+    if (kt) return kafeTop(kt[1]);
+    if (/^[a-f0-9]{32}$/.test(p)) return kafeTop("");
+    if (KOD_SHAKLI.test(p)) return kafeTop(p);
+  }
+  const o = umumiyOmbor();
+  for (const tur of ["baho-izoh", "mijoz-kafe"]) {
+    const v = await o.get(mijozKaliti(tur, m.chat.id, token), { type: "json" }).catch(() => null);
+    if (v?.kod) { const k = await kafeTop(v.kod); if (k) return k; }
+  }
+  return null;
+}
+
 export default async (req) => {
   // Faqat haqiqiy Telegram so'rovlari (maxfiy so'z orqali tekshiriladi)
   if (!process.env.WEBHOOK_SECRET ||
@@ -90,15 +123,45 @@ export default async (req) => {
   }
   let y;
   try { y = await req.json(); } catch { return ok(); }
-  const CHAT = String(process.env.CHAT_ID);
-  const msg = y.message;
+  const url = new URL(req.url);
+  SAYT = url.origin;
 
-  SAYT = new URL(req.url).origin;
+  // ?k=KOD — kafening o'z boti; k bo'lmasa — umumiy bot
+  const k = url.searchParams.get("k");
+  let kafe = null;
+  if (k) { kafe = await kafeTop(k); if (!kafe) return ok(); }
+  const token = kafe ? kafeTokeni(kafe) : (process.env.BOT_TOKEN || "");
+
+  // /id — istalgan guruhda guruh ID'sini ko'rsatadi (yangi kafe ulashda kerak bo'ladi)
+  const m0 = y.message;
+  if (m0?.chat && m0.chat.type !== "private" && /^\/id(@\w+)?$/i.test((m0.text || "").trim())) {
+    const ulangan = kafe || await umumiyBotKafesi(m0.chat.id);
+    await kafeBilan(null, () => telegram("sendMessage", { chat_id: m0.chat.id, parse_mode: "HTML",
+      text: `🆔 Guruh ID: <code>${m0.chat.id}</code>\n` + (ulangan && String(ulangan.chat) === String(m0.chat.id)
+        ? `✅ Bu guruh «${html(ulangan.nomi)}» kafesiga ulangan.` : "Bu guruh hali hech bir kafega ulanmagan. ID'ni kafelar ro'yxatiga yozing.") }), token);
+    return ok();
+  }
+
+  if (!kafe) kafe = await umumiyKafeniAniqla(y);
+  if (!kafe) {
+    if (m0?.chat?.type === "private") {
+      await kafeBilan(null, () => telegram("sendMessage", { chat_id: m0.chat.id,
+        text: "Assalomu alaykum! 👋\n\nBuyurtma berish uchun kafe sahifasidagi havola yoki QR-kod orqali kiring." }), token);
+    }
+    return ok();
+  }
+  return kafeBilan(kafe, () => ishlov(y), token);
+};
+
+async function ishlov(y) {
+  const CHAT = joriyChat();
+  const msg = y.message;
 
   /* ---------- Mijoz baho tugmasini bosdi (shaxsiy chatda) ---------- */
   const cq = y.callback_query;
   if (cq?.data?.startsWith("r:")) {
-    const [, token, n] = cq.data.split(":");
+    const qism = cq.data.split(":");
+    const [token, n] = qism.length === 4 ? [qism[2], qism[3]] : [qism[1], qism[2]];
     const baho = Math.min(5, Math.max(1, Number(n) || 0));
     const iz = /^[a-f0-9]{32}$/.test(token) ? await ombor().get(`kuzat/${token}`, { type: "json" }).catch(() => null) : null;
     const b = iz && await yozuvniOl(iz.kalit);
@@ -108,7 +171,7 @@ export default async (req) => {
     await telegram("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id,
       text: `${cq.message.text?.split("\n")[0] || ""}\n\nBahoingiz: ${"⭐".repeat(baho)} — rahmat!` });
     if (baho <= 3) {
-      await ombor().setJSON(`baho-izoh/${cq.message.chat.id}`, { kalit: iz.kalit, vaqt: Date.now() }).catch(() => {});
+      await umumiyOmbor().setJSON(mijozKaliti("baho-izoh", cq.message.chat.id), { kod: joriyKafe()?.kod, kalit: iz.kalit, vaqt: Date.now() }).catch(() => {});
       await telegram("sendMessage", { chat_id: cq.message.chat.id, text: "Nima yoqmadi? Bir-ikki so'z bilan yozib yuboring, albatta ko'rib chiqamiz 🙏" });
     }
     await telegram("answerCallbackQuery", { callback_query_id: cq.id, text: "Rahmat!" });
@@ -118,8 +181,9 @@ export default async (req) => {
   /* ---------- Mijoz botga yozsa ---------- */
   if (msg && msg.chat?.type === "private") {
     const sayt = SAYT;
-    // Saytdagi "Telegram'da kuzatish" havolasi: /start KALIT
-    const start = (msg.text || "").match(/^\/start\s+([a-f0-9]{32})$/);
+    // Saytdagi "Telegram'da kuzatish" havolasi: /start KOD_KALIT (eski havolalar: /start KALIT)
+    const start = (msg.text || "").match(/^\/start\s+(?:[a-z0-9-]{2,20}_)?([a-f0-9]{32})$/);
+    if (/^\/start\b/.test(msg.text || "")) await kafeniEsla(msg.chat.id);
     if (start) {
       const iz = await ombor().get(`kuzat/${start[1]}`, { type: "json" }).catch(() => null);
       const b = iz && await yozuvniOl(iz.kalit);
@@ -128,17 +192,18 @@ export default async (req) => {
         await yozuvniYoz(iz.kalit, b);
         await telegram("sendMessage", { chat_id: msg.chat.id,
           text: `✅ #${b.raqam} buyurtmangiz kuzatilmoqda.\nHozirgi holat: ${HOLATLAR[b.holat] || b.holat}\n\nHolat o'zgarsa, shu yerda xabar beraman.`,
-          reply_markup: { inline_keyboard: [[{ text: "📍 Buyurtmani kuzatish", url: `${sayt}/?kuzat=${start[1]}` }]] } });
+          reply_markup: { inline_keyboard: [[{ text: "📍 Buyurtmani kuzatish", url: `${kafeSahifasi(sayt)}?kuzat=${start[1]}` }]] } });
         if (b.holat === "topshirildi" && !b.baho) await mijozgaXabar(b, "topshirildi", sayt);
         return ok();
       }
     }
     // Past bahodan keyin yozilgan izoh
     if (msg.text && !msg.text.startsWith("/")) {
-      const kut = await ombor().get(`baho-izoh/${msg.chat.id}`, { type: "json" }).catch(() => null);
-      if (kut && Date.now() - kut.vaqt < 24 * 3600 * 1000) {
+      const bk = mijozKaliti("baho-izoh", msg.chat.id);
+      const kut = await umumiyOmbor().get(bk, { type: "json" }).catch(() => null);
+      if (kut && kut.kod === joriyKafe()?.kod && Date.now() - kut.vaqt < 24 * 3600 * 1000) {
         await bahoniSaqla(kut.kalit, null, msg.text.trim());
-        await ombor().delete(`baho-izoh/${msg.chat.id}`).catch(() => {});
+        await umumiyOmbor().delete(bk).catch(() => {});
         await telegram("sendMessage", { chat_id: msg.chat.id, text: "Rahmat! Izohingiz oshxonaga yetkazildi. Keyingi safar albatta yaxshiroq qilamiz 🙏" });
         return ok();
       }
@@ -147,7 +212,7 @@ export default async (req) => {
     await telegram("sendMessage", {
       chat_id: msg.chat.id,
       text: `Assalomu alaykum${ism}! 👋\n\nMenyuni ochib, taom tanlang va buyurtma bering. Buyurtmangiz darhol oshxonaga yetib boradi.`,
-      reply_markup: { inline_keyboard: [[{ text: "🍔 Menyu va buyurtma", web_app: { url: sayt } }]] }
+      reply_markup: { inline_keyboard: [[{ text: "🍔 Menyu va buyurtma", web_app: { url: kafeSahifasi(sayt) } }]] }
     });
     return ok();
   }
@@ -293,4 +358,4 @@ export default async (req) => {
   }
   await javob(HOLATLAR[qiymat] + (qiymat === "yolda" ? " · Kuryer jonli lokatsiya yuborsin" : ""));
   return ok();
-};
+}
