@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1c1410">
+<title>Admin panel</title>
+<link rel="icon" type="image/png" href="/ikonkalar/favicon.png">
+<link rel="manifest" href="/admin.webmanifest">
+<link rel="apple-touch-icon" href="/ikonkalar/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Admin">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fon: #f7f3ef; --karta: #ffffff; --matn: #1c1410; --kulrang: #8a7f78; --chiziq: #ece4dc;
+    --asosiy: #ff6b1a; --asosiy-och: #fff0e6; --yashil: #1f9d55; --yashil-och: #e6f6ec;
+    --qizil: #d93b3b; --qizil-och: #fdeaea; --sariq-och: #fff6dc; --sariq: #9a6b00; --tepa: #1c1410;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Manrope", system-ui, sans-serif; background: var(--fon); color: var(--matn); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  .ust { background: var(--tepa); color: #fff; padding: calc(22px + env(safe-area-inset-top)) 20px 26px; }
+  .ust-ichi, .asosiy { max-width: 980px; margin: 0 auto; }
+  .ust-ichi { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ust h1 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+  .ust p { color: #c9bdb4; font-size: 13px; margin-top: 2px; }
+  .ust-tugmalar { display: flex; gap: 8px; }
+  .ust-tugma { white-space: nowrap; background: rgba(255,255,255,.1); color: #fff; padding: 9px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+  .ust-tugma:hover { background: rgba(255,255,255,.18); }
+  .asosiy { padding: 20px 16px 60px; }
+
+  .kirish { max-width: 380px; margin: 12vh auto 0; background: var(--karta); border-radius: 20px; padding: 28px 24px; border: 1px solid var(--chiziq); }
+  .kirish h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .kirish p { color: var(--kulrang); font-size: 14px; margin-bottom: 18px; line-height: 1.5; }
+  .kirish input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--chiziq); font: inherit; font-size: 16px; background: var(--fon); }
+  .kirish input:focus { outline: 2px solid var(--asosiy); border-color: transparent; }
+  .katta-tugma { width: 100%; margin-top: 12px; background: var(--asosiy); color: #fff; padding: 13px; border-radius: 12px; font-weight: 700; font-size: 15px; }
+  .katta-tugma:disabled { opacity: .6; cursor: default; }
+  .eslab { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--kulrang); cursor: pointer; }
+  .eslab input { width: 18px; height: 18px; accent-color: var(--asosiy); }
+  .xato { color: var(--qizil); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  .jami { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .jami-karta { background: var(--karta); border: 1px solid var(--chiziq); border-radius: 16px; padding: 14px 16px; }
+  .jami-karta span { display: block; font-size: 12.5px; color: var(--kulrang); font-weight: 600; }
+  .jami-karta b { display: block; font-size: 22px; font-weight: 800; margin-top: 4px; letter-spacing: -.3px; }
+  .bolim-sarlavha { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 2px 12px; }
+  .bolim-sarlavha h2 { font-size: 17px; font-weight: 800; }
+  .bolim-sarlavha span { font-size: 12.5px; color: var(--kulrang); }
+
+  .kafelar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .kafe { background: var(--karta); border: 1px solid var(--chiziq); border-radius: 18px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .kafe.toxtagan { background: #fbf8f5; }
+  .kafe-bosh { display: flex; gap: 12px; align-items: center; }
+  .harf { width: 42px; height: 42px; border-radius: 12px; background: var(--asosiy-och); color: var(--asosiy); font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .kafe.toxtagan .harf { background: var(--chiziq); color: var(--kulrang); }
+  .kafe-nomi { font-weight: 800; font-size: 16px; }
+  .kafe-kod { font-size: 12.5px; color: var(--kulrang); }
+  .belgi { margin-left: auto; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+  .belgi.faol { background: var(--yashil-och); color: var(--yashil); }
+  .belgi.toxtagan { background: var(--qizil-och); color: var(--qizil); }
+  .raqamlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .raqam { background: var(--fon); border-radius: 12px; padding: 10px 12px; }
+  .raqam span { font-size: 12px; color: var(--kulrang); font-weight: 600; }
+  .raqam b { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .raqam small { font-size: 12px; color: var(--kulrang); font-weight: 600; }
+  .malumot { font-size: 13px; color: var(--kulrang); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .malumot a { color: var(--matn); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--chiziq); }
+  .ogohlantirish { background: var(--sariq-och); color: var(--sariq); font-size: 12.5px; padding: 8px 10px; border-radius: 10px; font-weight: 600; }
+  .kafe-pasti { display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+  .tugma { padding: 9px 14px; border-radius: 11px; font-size: 13.5px; font-weight: 700; border: 1px solid var(--chiziq); background: var(--karta); }
+  .tugma:hover { background: var(--fon); }
+  .tugma.toxtat { color: var(--qizil); }
+  .tugma.toxtat.tasdiq { background: var(--qizil); color: #fff; border-color: var(--qizil); }
+  .tugma.yoq { background: var(--yashil); color: #fff; border-color: var(--yashil); }
+  .tugma:disabled { opacity: .55; cursor: default; }
+  .manba { font-size: 11.5px; color: var(--kulrang); margin-left: auto; text-align: right; }
+  .yuklanmoqda { color: var(--kulrang); text-align: center; padding: 40px 0; }
+  .yashirin { display: none !important; }
+  @media (max-width: 760px) {
+    .jami { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kafelar { grid-template-columns: 1fr; }
+    .ust h1 { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="ust">
+  <div class="ust-ichi">
+    <div>
+      <h1>Admin panel</h1>
+      <p id="ust-izoh">Barcha kafelar bir joyda</p>
+    </div>
+    <div class="ust-tugmalar yashirin" id="ust-tugmalar">
+      <button class="ust-tugma" onclick="yukla()">↻ Yangilash</button>
+      <button class="ust-tugma" onclick="chiqish()">Chiqish</button>
+    </div>
+  </div>
+</header>
+
+<main class="asosiy">
+  <section class="kirish yashirin" id="kirish">
+    <h2>Kirish</h2>
+    <p>Netlify'dagi <b>ADMIN_PAROL</b> qiymatini kiriting.</p>
+    <form onsubmit="event.preventDefault(); kir();">
+      <input type="password" id="parol" placeholder="Parol" autocomplete="current-password">
+      <label class="eslab"><input type="checkbox" id="eslab"> Shu telefonda eslab qolish</label>
+      <button class="katta-tugma" id="kir-tugma" type="submit">Kirish</button>
+      <div class="xato" id="kirish-xato"></div>
+    </form>
+  </section>
+
+  <section id="panel" class="yashirin">
+    <div class="jami" id="jami"></div>
+    <div class="bolim-sarlavha"><h2>Kafelar</h2><span id="vaqt"></span></div>
+    <div class="kafelar" id="kafelar"></div>
+  </section>
+</main>
+
+<script>
+const PAROL_KALITI = "admin-parol";
+let PAROL = "";
+try { PAROL = localStorage.getItem(PAROL_KALITI) || sessionStorage.getItem(PAROL_KALITI) || ""; } catch (e) {}
+let tasdiqKutilmoqda = null;   // to'xtatish uchun ikkinchi bosish kutilayotgan kafe kodi
+
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const pul = n => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+const sanaUz = s => s ? s.split("-").reverse().join(".") : "";
+
+function korsat(qism) {
+  document.getElementById("kirish").classList.toggle("yashirin", qism !== "kirish");
+  document.getElementById("panel").classList.toggle("yashirin", qism !== "panel");
+  document.getElementById("ust-tugmalar").classList.toggle("yashirin", qism !== "panel");
+  if (qism === "kirish") setTimeout(() => document.getElementById("parol").focus(), 50);
+}
+
+async function sorov(usul = "GET", tana) {
+  const j = await fetch("/.netlify/functions/admin", {
+    method: usul, cache: "no-store",
+    headers: { "X-Parol": PAROL, ...(tana ? { "Content-Type": "application/json" } : {}) },
+    body: tana ? JSON.stringify(tana) : undefined
+  });
+  const d = await j.json().catch(() => ({ ok: false, xato: "Server javobi tushunarsiz (" + j.status + ")" }));
+  if (j.status === 401) { const e = new Error(d.xato || "Parol noto'g'ri"); e.parol = true; throw e; }
+  if (!d.ok) throw new Error(d.xato || "Xato yuz berdi");
+  return d;
+}
+
+async function kir() {
+  const maydon = document.getElementById("parol");
+  const xato = document.getElementById("kirish-xato");
+  const tugma = document.getElementById("kir-tugma");
+  if (!maydon.value.trim()) { xato.textContent = "Parolni kiriting"; return; }
+  PAROL = maydon.value.trim();
+  tugma.disabled = true; tugma.textContent = "Tekshirilmoqda…"; xato.textContent = "";
+  try {
+    const d = await sorov();
+    try { (document.getElementById("eslab").checked ? localStorage : sessionStorage).setItem(PAROL_KALITI, PAROL); } catch (e) {}
+    maydon.value = "";
+    chiz(d); korsat("panel");
+  } catch (e) {
+    xato.textContent = e.message;
+    PAROL = "";
+  } finally {
+    tugma.disabled = false; tugma.textContent = "Kirish";
+  }
+}
+
+function chiqish() {
+  PAROL = "";
+  try { sessionStorage.removeItem(PAROL_KALITI); localStorage.removeItem(PAROL_KALITI); } catch (e) {}
+  korsat("kirish");
+}
+
+async function yukla() {
+  document.getElementById("vaqt").textContent = "Yangilanmoqda…";
+  try { chiz(await sorov()); korsat("panel"); }
+  catch (e) {
+    if (e.parol) { chiqish(); document.getElementById("kirish-xato").textContent = e.message; }
+    else document.getElementById("vaqt").textContent = e.message;
+  }
+}
+
+function chiz(d) {
+  const k = d.kafelar || [];
+  const faol = k.filter(x => !x.toxtatilgan);
+  const s = (f) => k.reduce((a, x) => a + (f(x) || 0), 0);
+  document.getElementById("ust-izoh").textContent = d.sayt.replace(/^https?:\/\//, "");
+  document.getElementById("jami").innerHTML = `
+    <div class="jami-karta"><span>Bugungi buyurtmalar</span><b>${s(x => x.bugun?.soni)} ta</b></div>
+    <div class="jami-karta"><span>Bugungi tushum</span><b>${pul(s(x => x.bugun?.tushum))}</b></div>
+    <div class="jami-karta"><span>Shu oydagi tushum</span><b>${pul(s(x => x.oy?.tushum))}</b></div>
+    <div class="jami-karta"><span>Ishlayotgan kafelar</span><b>${faol.length} / ${k.length}</b></div>`;
+  document.getElementById("vaqt").textContent = `${sanaUz(d.sana)} · ${new Date().toLocaleTimeString("uz", { hour: "2-digit", minute: "2-digit" })} holatiga`;
+  document.getElementById("kafelar").innerHTML = k.map(kafeKartasi).join("") || `<p class="yuklanmoqda">Kafelar yo'q</p>`;
+}
+
+function kafeKartasi(x) {
+  const muammolar = [];
+  if (!x.tokenBor) muammolar.push("Bot tokeni topilmadi");
+  if (!x.guruh) muammolar.push("Guruh ID yozilmagan");
+  if (x.xato) muammolar.push(x.xato);
+  const oxirgi = x.oxirgi ? (x.oxirgi.sana === undefined ? x.oxirgi.vaqt : `${sanaUz(x.oxirgi.sana)} ${x.oxirgi.vaqt}`) : "hali yo'q";
+  const botHavola = x.bot ? `https://t.me/${encodeURIComponent(x.bot)}${x.botTuri === "umumiy" ? "?start=" + encodeURIComponent(x.kod) : ""}` : "";
+  const tasdiq = tasdiqKutilmoqda === x.kod;
+  return `
+  <article class="kafe ${x.toxtatilgan ? "toxtagan" : ""}">
+    <div class="kafe-bosh">
+      <div class="harf">${esc((x.nomi || "?").trim().charAt(0).toUpperCase())}</div>
+      <div>
+        <div class="kafe-nomi">${esc(x.nomi)}${x.asosiy ? " ·  asosiy" : ""}</div>
+        <div class="kafe-kod">/${esc(x.kod)}</div>
+      </div>
+      <span class="belgi ${x.toxtatilgan ? "toxtagan" : "faol"}">${x.toxtatilgan ? "To'xtatilgan" : "Ishlayapti"}</span>
+    </div>
+    <div class="raqamlar">
+      <div class="raqam"><span>Bugun</span><b>${x.bugun?.soni ?? 0} ta</b><small>${pul(x.bugun?.tushum)}</small></div>
+      <div class="raqam"><span>Shu oy</span><b>${x.oy?.soni ?? 0} ta</b><small>${pul(x.oy?.tushum)}</small></div>
+    </div>
+    <div class="malumot">
+      <span>Oshxonada: <b>${x.faol ?? 0}</b></span>
+      <span>Oxirgi buyurtma: <b>${esc(oxirgi)}</b></span>
+      <span>Bot: ${x.bot ? `<a href="${esc(botHavola)}" target="_blank" rel="noopener">@${esc(x.bot)}</a>` : "—"} (${x.botTuri === "oz" ? "o'z boti" : "umumiy"})</span>
+      <span><a href="${esc(x.havola)}" target="_blank" rel="noopener">Saytni ochish ↗</a></span>
+    </div>
+    ${muammolar.length ? `<div class="ogohlantirish">⚠ ${muammolar.map(esc).join(" · ")}</div>` : ""}
+    <div class="kafe-pasti">
+      ${x.toxtatilgan
+        ? `<button class="tugma yoq" onclick="holatBer('${esc(x.kod)}', 'faol', this)">Yoqish</button>`
+        : `<button class="tugma toxtat ${tasdiq ? "tasdiq" : ""}" onclick="toxtat('${esc(x.kod)}', this)">${tasdiq ? "Ha, to'xtatilsin" : "To'xtatish"}</button>`}
+      ${x.holatManba === "panel" ? `<button class="tugma" onclick="holatBer('${esc(x.kod)}', null, this)" title="kafelar.json dagi holatga qaytarish">Ro'yxatdagiga qaytarish</button>` : ""}
+      <span class="manba">${x.holatManba === "panel" ? "Holat paneldan berilgan" : "Holat ro'yxatdan"}</span>
+    </div>
+  </article>`;
+}
+
+function toxtat(kod, tugma) {
+  if (tasdiqKutilmoqda !== kod) {           // birinchi bosish — tasdiq so'raymiz
+    tasdiqKutilmoqda = kod;
+    tugma.classList.add("tasdiq"); tugma.textContent = "Ha, to'xtatilsin";
+    setTimeout(() => { if (tasdiqKutilmoqda === kod) { tasdiqKutilmoqda = null; tugma.classList.remove("tasdiq"); tugma.textContent = "To'xtatish"; } }, 5000);
+    return;
+  }
+  tasdiqKutilmoqda = null;
+  holatBer(kod, "toxtatilgan", tugma);
+}
+
+async function holatBer(kod, holat, tugma) {
+  tugma.disabled = true; tugma.textContent = "Saqlanmoqda…";
+  try { await sorov("POST", { kod, holat }); await yukla(); }
+  catch (e) {
+    if (e.parol) { chiqish(); return; }
+    tugma.disabled = false; tugma.textContent = "Qayta urinish";
+    document.getElementById("vaqt").textContent = e.message;
+  }
+}
+
+if (PAROL) { document.getElementById("kafelar").innerHTML = `<p class="yuklanmoqda">Yuklanmoqda…</p>`; korsat("panel"); yukla(); }
+else korsat("kirish");
+</script>
+</body>
+</html>

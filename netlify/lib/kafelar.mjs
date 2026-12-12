@@ -14,6 +14,7 @@
 //
 // Birinchi qatordagi kafe — asosiy: sayt bosh sahifasi (sayt.netlify.app) shu kafeni ochadi.
 import { AsyncLocalStorage } from "node:async_hooks";
+import { getStore } from "@netlify/blobs";
 import royxatFayli from "../../kafelar.json";
 import zaxira from "../../menyu.json";
 import { csvOqi } from "./csv.mjs";
@@ -87,8 +88,31 @@ export async function kafelar() {
   }
   if (!royxat.length) royxat = royxatQur(royxatFayli.kafelar || []);
   if (!royxat.length) royxat = royxatQur([{ kod: "asosiy", nomi: zaxira.kafe?.nomi }]);
+
+  // Admin paneldan berilgan "to'xtatish / yoqish" buyrug'i ro'yxatdagidan ustun turadi
+  const panel = await panelHolatlari();
+  for (const k of royxat) {
+    if (panel[k.kod] === "toxtatilgan") { k.toxtatilgan = true; k.holatManba = "panel"; }
+    else if (panel[k.kod] === "faol") { k.toxtatilgan = false; k.holatManba = "panel"; }
+    else k.holatManba = "royxat";
+  }
   kesh = royxat; keshVaqti = Date.now();
   return royxat;
+}
+
+/* ---------- Admin panel: kafeni to'xtatish / yoqish ---------- */
+const HOLAT_KALITI = "kafe-holatlari";
+async function panelHolatlari() {
+  try { return (await getStore("umumiy").get(HOLAT_KALITI, { type: "json" })) || {}; }
+  catch (e) { console.error("Panel holatlari:", e.message); return {}; }
+}
+// holat: "toxtatilgan" | "faol" | null (null — ro'yxatdagi holatga qaytarish)
+export async function kafeHolatiniOzgartir(kod, holat) {
+  const o = getStore("umumiy");
+  const h = (await o.get(HOLAT_KALITI, { type: "json" })) || {};
+  if (holat) h[kod] = holat; else delete h[kod];
+  await o.setJSON(HOLAT_KALITI, h);
+  kesh = null;                                     // shu nusxada darhol kuchga kiradi
 }
 
 // Kod bo'yicha kafe; kod bo'sh bo'lsa — asosiy kafe

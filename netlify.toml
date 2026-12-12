@@ -5,6 +5,12 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# Admin panel: /admin
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
 # Har bir kafe o'z manzilida ochiladi: /ilhom-food, /demo-lavash ...
 # (mavjud fayllar — rasmlar, sw.js va h.k. — bu qoidaga tushmaydi)
 [[redirects]]
