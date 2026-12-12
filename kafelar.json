@@ -6,7 +6,7 @@
       "nomi": "Ilhom Food",
       "bot": "ILHOM",
       "chat_id": "",
-      "menyu": "",
+      "menyu": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQCxATdixSI0WgfQje9to1sH81lN08qjytKNrOlHu_T57ujbHS84bZnBBaXWBN8LvoKikT4TyYE-Z8u/pub?gid=1356349618&single=true&output=csv",
       "sozlamalar": "",
       "holat": "faol"
     },
@@ -24,8 +24,8 @@
       "nomi": "Test Kafe",
       "bot": "",
       "chat_id": "-5526015376",
-      "menyu": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQCxATdixSI0WgfQje9to1sH81lN08qjytKNrOlHu_T57ujbHS84bZnBBaXWBN8LvoKikT4TyYE-Z8u/pub?gid=1356349618&single=true&output=csv",
-      "sozlamalar": "",
+      "menyu": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFZ9lvB37Ij-qQ2eivjho567KJaLgvCAHnl1Q0gjwoWYuWA4YIiBzC0SlqUotP0u8gd-vif4T2ud7w/pub?gid=1356349618&single=true&output=csv",
+      "sozlamalar": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFZ9lvB37Ij-qQ2eivjho567KJaLgvCAHnl1Q0gjwoWYuWA4YIiBzC0SlqUotP0u8gd-vif4T2ud7w/pub?gid=120002855&single=true&output=csv",
       "holat": "faol"
     }  
   ]
